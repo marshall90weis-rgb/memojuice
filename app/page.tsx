@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Mic, TrendingUp, Zap, ChevronRight, Star } from 'lucide-react'
+import { TrendingUp, Zap, ChevronRight, Star } from 'lucide-react'
 import BottomNav from '@/components/ui/BottomNav'
 import { getAllPersonas } from '@/lib/personas'
 
@@ -60,18 +60,18 @@ export default function HomePage() {
 
             <div className="relative z-10">
               <div className="w-14 h-14 rounded-full bg-charcoal flex items-center justify-center mb-4 shadow-keep-lg">
-                <Mic size={24} className="text-volt" />
+                <Zap size={24} className="text-volt" />
               </div>
               <h2 className="text-2xl font-extrabold text-charcoal tracking-tight mb-1">
-                Drop a Voice Memo
+                分析你的副业想法
               </h2>
               <p className="text-charcoal/70 text-sm font-medium">
-                Your idea, raw and unfiltered. Let the partners take it from there.
+                输入你的想法，选一个 AI 合伙人，30 秒拿到有深度的分析。
               </p>
             </div>
 
             <div className="relative z-10 mt-4 flex items-center gap-1.5 text-charcoal/60 text-sm font-semibold">
-              <span>Start recording</span>
+              <span>开始分析</span>
               <ChevronRight size={16} />
             </div>
           </div>

@@ -234,6 +234,10 @@ function RecordContent() {
                     : 'Applying first principles to your idea'
                   }
                 </p>
+                {/* Time expectation — Jason takes longer due to market data fetch */}
+                <p className="text-xs text-white/20">
+                  {activePersona.id === 'jason' ? '通常需要 10-15 秒' : '通常需要 5-8 秒'}
+                </p>
               </div>
 
               {/* Animated dots */}

@@ -1,36 +1,98 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MemoJuice
 
-## Getting Started
+输入你的副业/创业想法，三个 AI 合伙人从不同角度给你分析。
 
-First, run the development server:
+- **Christal** — 15分钟行动计划，鼓励型
+- **Jason** — 市场数据 + ROI 预测（使用实时搜索）
+- **Marshall** — 第一原则拆解假设
+
+> 验证期：零注册，直接用。目标是一周内验证哪个角色对副业创赛者最有价值。
+
+## 快速开始
 
 ```bash
+# 1. 安装依赖
+npm install
+
+# 2. 配置环境变量
+cp .env.local.example .env.local
+# 填写 API keys（见下方说明）
+
+# 3. 启动开发服务器
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# 打开 http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 环境变量配置
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| 变量 | 必需 | 说明 |
+|------|------|------|
+| `ANTHROPIC_API_KEY` | **是** | Christal + Marshall 使用 Claude 3.5 Sonnet |
+| `OPENAI_API_KEY` | **是**（Jason 角色） | Jason 使用 GPT-4o |
+| `NEXT_PUBLIC_SUPABASE_URL` | **是** | Supabase 项目 URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **是** | Supabase anon key |
+| `TAVILY_API_KEY` | 否 | Jason 的实时市场数据（无则降级） |
+| `GROQ_API_KEY` | 否 | 语音转文字（验证期未启用） |
+| `UPSTASH_REDIS_REST_URL` | 否 | Cookie 限流（无则跳过限流） |
+| `UPSTASH_REDIS_REST_TOKEN` | 否 | 同上 |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Supabase 配置
 
-## Learn More
+1. 创建 Supabase 项目
+2. 在 SQL Editor 运行以下建表语句：
 
-To learn more about Next.js, take a look at the following resources:
+```sql
+create table memos (
+  id uuid default gen_random_uuid() primary key,
+  transcript text not null,
+  persona_id text not null,
+  user_id uuid,
+  created_at timestamptz default now()
+);
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+create table insights (
+  id uuid default gen_random_uuid() primary key,
+  memo_id uuid references memos(id),
+  persona_id text not null,
+  content jsonb not null,
+  created_at timestamptz default now()
+);
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+-- 验证期：允许匿名写入
+alter table memos enable row level security;
+alter table insights enable row level security;
+create policy "anon insert" on memos for insert to anon with check (true);
+create policy "anon insert" on insights for insert to anon with check (true);
+```
 
-## Deploy on Vercel
+## 验证指标（一周后查看）
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```sql
+-- 哪个角色被选最多？
+select persona_id, count(*) from memos group by persona_id order by count desc;
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+-- 平均 AI 响应时间
+select persona_id,
+  avg((content->'_analytics'->>'api_duration_ms')::int) as avg_ms
+from insights group by persona_id;
+```
+
+## 技术栈
+
+- **Next.js 16** (App Router)
+- **Tailwind CSS v4**
+- **Framer Motion** — 页面过渡动画
+- **Supabase** — 数据存储 + 分析埋点
+- **Upstash** — Cookie-based 速率限制
+- **Anthropic Claude** — Christal/Marshall
+- **OpenAI GPT-4o** — Jason
+- **Tavily** — Jason 的实时市场数据
+
+## 开发命令
+
+```bash
+npm run dev        # 启动开发服务器（http://localhost:3000）
+npm run build      # 生产构建
+npm test           # 运行测试（Vitest）
+npm run test:watch # 监听模式
+```

@@ -34,8 +34,8 @@ export default function PersonaSelector({ personas, selected, onChange }: Person
               <p className={`text-xs font-bold ${isActive ? '' : 'text-white/60'}`}>
                 {persona.name}
               </p>
-              <p className={`text-label uppercase tracking-wider mt-0.5 ${isActive ? 'opacity-70' : 'text-white/25'}`}>
-                {persona.zodiac}
+              <p className={`text-label leading-tight mt-0.5 text-center ${isActive ? 'opacity-70' : 'text-white/25'}`}>
+                {persona.tagline}
               </p>
             </div>
             {isActive && (
