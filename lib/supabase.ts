@@ -49,6 +49,56 @@ export interface Database {
           created_at?: string
         }
       }
+      // ── Group Chat Tables ───────────────────────────────────────────
+      projects: {
+        Row: {
+          id: string
+          session_id: string
+          title: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          session_id: string
+          title: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          session_id?: string
+          title?: string
+          created_at?: string
+          updated_at?: string
+        }
+      }
+      messages: {
+        Row: {
+          id: string
+          project_id: string
+          role: string
+          content: string
+          reply_to: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          project_id: string
+          role: string
+          content: string
+          reply_to?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          project_id?: string
+          role?: string
+          content?: string
+          reply_to?: string | null
+          created_at?: string
+        }
+      }
     }
   }
 }
