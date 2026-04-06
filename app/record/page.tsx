@@ -17,7 +17,11 @@ type Stage = 'record' | 'text' | 'generating' | 'result'
 
 function RecordContent() {
   const searchParams = useSearchParams()
-  const initialPersona = (searchParams.get('persona') ?? 'christal') as PersonaId
+  const rawPersona = searchParams.get('persona')
+  // Validate persona param against known IDs to prevent invalid state
+  const initialPersona: PersonaId = (rawPersona === 'christal' || rawPersona === 'jason' || rawPersona === 'marshall')
+    ? rawPersona
+    : 'christal'
 
   // Default to 'text' for flash validation — voice recording hidden
   const [stage, setStage] = useState<Stage>('text')
@@ -33,17 +37,20 @@ function RecordContent() {
     setStage('text')
   }, [])
 
-  const generate = useCallback(async () => {
+  const generate = useCallback(async (personaOverride?: PersonaId) => {
     if (!memoText.trim()) return
+
+    const personaId = personaOverride ?? selectedPersona
 
     setStage('generating')
     setError(null)
+    if (personaOverride) setSelectedPersona(personaOverride)
 
     try {
       const res = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: memoText, persona: selectedPersona }),
+        body: JSON.stringify({ text: memoText, persona: personaId }),
       })
 
       if (!res.ok) {
@@ -189,7 +196,7 @@ function RecordContent() {
               </div>
 
               <button
-                onClick={generate}
+                onClick={() => generate()}
                 disabled={!memoText.trim()}
                 className="w-full btn-primary py-4 text-base disabled:opacity-40 disabled:cursor-not-allowed"
               >
@@ -268,10 +275,7 @@ function RecordContent() {
                   {personas.filter((p) => p.id !== selectedPersona).map((p) => (
                     <button
                       key={p.id}
-                      onClick={() => {
-                        setSelectedPersona(p.id)
-                        generate()
-                      }}
+                      onClick={() => generate(p.id as PersonaId)}
                       className="flex-1 flex items-center justify-center gap-2 py-3 rounded-btn bg-white/5 border border-white/10 hover:bg-white/8 transition-colors text-sm font-medium text-white/60"
                     >
                       <span>{p.emoji}</span>

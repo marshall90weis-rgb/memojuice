@@ -42,6 +42,7 @@ async function fetchMarketData(text: string): Promise<string> {
         max_results: 4,
         include_answer: true,
       }),
+      signal: AbortSignal.timeout(5000), // 5s timeout — prevents Jason from hanging indefinitely
     })
 
     if (!res.ok) return ''
@@ -77,7 +78,7 @@ export async function POST(req: NextRequest) {
         { status: 429 }
       )
       if (!existingSessionId) {
-        res.cookies.set('mj_session', sessionId, { maxAge: 60 * 60 * 24 * 30, httpOnly: true, sameSite: 'lax' })
+        res.cookies.set('mj_session', sessionId, { maxAge: 60 * 60 * 24 * 30, httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' })
       }
       return res
     }
@@ -86,14 +87,26 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY ?? '' })
-    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY ?? '' })
+    const anthropicKey = process.env.ANTHROPIC_API_KEY
+    const openaiKey = process.env.OPENAI_API_KEY
+
+    if (!anthropicKey) {
+      return NextResponse.json({ error: 'Service temporarily unavailable' }, { status: 503 })
+    }
+
+    const anthropic = new Anthropic({ apiKey: anthropicKey })
+    const openai = new OpenAI({ apiKey: openaiKey ?? '' })
 
     const body = (await req.json()) as GenerateRequest
     const { text, persona: personaId } = body
 
     if (!text || !personaId) {
       return NextResponse.json({ error: 'text and persona are required' }, { status: 400 })
+    }
+
+    // Reject oversized inputs to prevent token cost abuse
+    if (text.length > 5000) {
+      return NextResponse.json({ error: 'Text too long — keep it under 5000 characters' }, { status: 400 })
     }
 
     const persona = PERSONAS[personaId as PersonaId]
@@ -137,7 +150,14 @@ export async function POST(req: NextRequest) {
     const jsonMatch = rawJson.match(/```(?:json)?\s*([\s\S]*?)```/)
     const cleanJson = jsonMatch ? jsonMatch[1].trim() : rawJson.trim()
 
-    const insight = JSON.parse(cleanJson)
+    let insight: unknown
+    try {
+      insight = JSON.parse(cleanJson)
+    } catch {
+      // Log malformed AI response server-side, return generic error to client
+      console.error('[generate] AI returned malformed JSON, persona:', personaId)
+      return NextResponse.json({ error: 'AI response was malformed — please try again' }, { status: 502 })
+    }
 
     // ------------------------------------------------------------------
     // Persist to Supabase — analytics + memo/insight (non-blocking)
@@ -146,8 +166,9 @@ export async function POST(req: NextRequest) {
     try {
       const { saveMemo, saveInsight } = await import('@/lib/db')
       const memo = await saveMemo(text, personaId)
+      const insightObj = insight as Record<string, unknown>
       await saveInsight(memo.id, personaId, {
-        ...insight,
+        ...insightObj,
         _memo_preview: text.slice(0, 150),
         // Analytics fields for validation experiment
         _analytics: {
@@ -160,8 +181,9 @@ export async function POST(req: NextRequest) {
           total_duration_ms: Date.now() - requestStart,
         },
       })
-    } catch {
-      // DB save failed silently — user still gets AI response
+    } catch (dbErr) {
+      // Log DB failure so it shows in Vercel logs — user still gets AI response
+      console.error('[generate] DB save failed:', dbErr instanceof Error ? dbErr.message : 'unknown')
     }
 
     const res = NextResponse.json({ insight, persona: personaId })
@@ -172,6 +194,7 @@ export async function POST(req: NextRequest) {
         maxAge: 60 * 60 * 24 * 30, // 30 days
         httpOnly: true,
         sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
       })
     }
 
