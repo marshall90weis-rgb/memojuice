@@ -73,14 +73,11 @@ export async function POST(req: NextRequest) {
   if (ratelimit) {
     const { success, remaining } = await ratelimit.limit(sessionId)
     if (!success) {
-      const res = NextResponse.json(
+      // Don't set cookie on 429 — would lock new visitors to an exhausted session
+      return NextResponse.json(
         { error: 'Too many requests — come back tomorrow!' },
         { status: 429 }
       )
-      if (!existingSessionId) {
-        res.cookies.set('mj_session', sessionId, { maxAge: 60 * 60 * 24 * 30, httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production' })
-      }
-      return res
     }
     // remaining is available for headers if needed
     void remaining
@@ -95,7 +92,6 @@ export async function POST(req: NextRequest) {
     }
 
     const anthropic = new Anthropic({ apiKey: anthropicKey })
-    const openai = new OpenAI({ apiKey: openaiKey ?? '' })
 
     const body = (await req.json()) as GenerateRequest
     const { text, persona: personaId } = body
@@ -113,6 +109,12 @@ export async function POST(req: NextRequest) {
     if (!persona) {
       return NextResponse.json({ error: 'Invalid persona' }, { status: 400 })
     }
+
+    // Jason requires OpenAI — check before init to avoid empty-string auth
+    if (personaId === 'jason' && !openaiKey) {
+      return NextResponse.json({ error: 'Service temporarily unavailable' }, { status: 503 })
+    }
+    const openai = new OpenAI({ apiKey: openaiKey ?? '' })
 
     // Fetch market data for Jason
     let marketData = ''
@@ -200,7 +202,8 @@ export async function POST(req: NextRequest) {
 
     return res
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Generation failed'
-    return NextResponse.json({ error: message }, { status: 500 })
+    // Log full error server-side, return generic message to client
+    console.error('[generate] Unhandled error:', err instanceof Error ? err.message : err)
+    return NextResponse.json({ error: 'Generation failed — please try again' }, { status: 500 })
   }
 }
