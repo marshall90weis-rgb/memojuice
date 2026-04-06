@@ -11,3 +11,11 @@
 ```bash
 cd .claude/skills/gstack && ./setup
 ```
+
+## Design System
+
+在做任何视觉或 UI 决策前，必须先读 DESIGN.md。
+
+所有字体选择、色彩、间距和视觉方向都在 DESIGN.md 中定义。未经明确用户确认，不得偏离。
+
+在 QA 模式下，标记任何不符合 DESIGN.md 的代码。
