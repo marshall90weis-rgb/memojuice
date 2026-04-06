@@ -27,13 +27,13 @@ npm run dev
 
 | 变量 | 必需 | 说明 |
 |------|------|------|
-| `ANTHROPIC_API_KEY` | **是** | Christal + Marshall 使用 Claude 3.5 Sonnet |
-| `OPENAI_API_KEY` | **是**（Jason 角色） | Jason 使用 GPT-4o |
+| `DEEPSEEK_API_KEY` | **是** | 三个角色全部使用 DeepSeek（申请：platform.deepseek.com）|
 | `NEXT_PUBLIC_SUPABASE_URL` | **是** | Supabase 项目 URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | **是** | Supabase anon key |
-| `TAVILY_API_KEY` | 否 | Jason 的实时市场数据（无则降级） |
-| `GROQ_API_KEY` | 否 | 语音转文字（验证期未启用） |
-| `UPSTASH_REDIS_REST_URL` | 否 | Cookie 限流（无则跳过限流） |
+| `TAVILY_API_KEY` | 否 | Jason 的实时市场数据（无则跳过搜索） |
+| `DEEPSEEK_MODEL` | 否 | 默认 `deepseek-chat`（V3），可改为 `deepseek-reasoner`（R1）|
+| `DEEPSEEK_REASONER_FOR_MARSHALL` | 否 | `true` 则 Marshall 单独用 R1 深度推理 |
+| `UPSTASH_REDIS_REST_URL` | 否 | Cookie 限流（10人验证期可不配）|
 | `UPSTASH_REDIS_REST_TOKEN` | 否 | 同上 |
 
 ## Supabase 配置
@@ -83,10 +83,9 @@ from insights group by persona_id;
 - **Tailwind CSS v4**
 - **Framer Motion** — 页面过渡动画
 - **Supabase** — 数据存储 + 分析埋点
-- **Upstash** — Cookie-based 速率限制
-- **Anthropic Claude** — Christal/Marshall
-- **OpenAI GPT-4o** — Jason
-- **Tavily** — Jason 的实时市场数据
+- **Upstash** — Cookie-based 速率限制（可选）
+- **DeepSeek V3/R1** — 三个 AI 角色全部使用
+- **Tavily** — Jason 的实时市场数据（可选）
 
 ## 开发命令
 

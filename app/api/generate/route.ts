@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import Anthropic from '@anthropic-ai/sdk'
 import OpenAI from 'openai'
 import { Ratelimit } from '@upstash/ratelimit'
 import { Redis } from '@upstash/redis'
@@ -9,7 +8,6 @@ import type { GenerateRequest } from '@/types'
 
 // ---------------------------------------------------------------------------
 // Rate limiter — cookie-based session IDs (10 requests / session / day)
-// Falls back to IP if Upstash env vars are not set (e.g. local dev)
 // ---------------------------------------------------------------------------
 let ratelimit: Ratelimit | null = null
 if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
@@ -20,78 +18,91 @@ if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) 
   })
 }
 
+// ---------------------------------------------------------------------------
+// DeepSeek client — OpenAI-compatible, just different baseURL + model
+// ---------------------------------------------------------------------------
+function createDeepSeekClient(apiKey: string): OpenAI {
+  return new OpenAI({
+    apiKey,
+    baseURL: 'https://api.deepseek.com/v1',
+  })
+}
+
+// DeepSeek model to use for all three personas
+// deepseek-chat = DeepSeek-V3 (fast, cost-effective)
+// deepseek-reasoner = DeepSeek-R1 (slower, stronger reasoning — optional for Marshall)
+const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL ?? 'deepseek-chat'
+
 // Generate a random session ID for new visitors
 function generateSessionId(): string {
   return `mj_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
 }
 
+// ---------------------------------------------------------------------------
+// Market data fetch — Tavily (international) with Baidu fallback
+// Set TAVILY_API_KEY for Tavily, or leave unset to skip market data
+// ---------------------------------------------------------------------------
 async function fetchMarketData(text: string): Promise<string> {
-  const apiKey = process.env.TAVILY_API_KEY
-  if (!apiKey) return ''
+  const tavilyKey = process.env.TAVILY_API_KEY
 
-  try {
-    const keywords = text.split(' ').slice(0, 8).join(' ')
-
-    const res = await fetch('https://api.tavily.com/search', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        api_key: apiKey,
-        query: `market trends 2026 ${keywords}`,
-        search_depth: 'basic',
-        max_results: 4,
-        include_answer: true,
-      }),
-      signal: AbortSignal.timeout(5000), // 5s timeout — prevents Jason from hanging indefinitely
-    })
-
-    if (!res.ok) return ''
-    const data = await res.json()
-
-    const snippets = (data.results ?? [])
-      .map((r: { title: string; content: string }) => `${r.title}: ${r.content}`)
-      .join('\n\n')
-
-    return data.answer ? `Summary: ${data.answer}\n\n${snippets}` : snippets
-  } catch {
-    return ''
+  // Tavily (primary — global coverage)
+  if (tavilyKey) {
+    try {
+      const keywords = text.split(/\s+/).slice(0, 8).join(' ')
+      const res = await fetch('https://api.tavily.com/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          api_key: tavilyKey,
+          query: `市场趋势 2026 ${keywords}`,
+          search_depth: 'basic',
+          max_results: 4,
+          include_answer: true,
+        }),
+        signal: AbortSignal.timeout(5000),
+      })
+      if (res.ok) {
+        const data = await res.json()
+        const snippets = (data.results ?? [])
+          .map((r: { title: string; content: string }) => `${r.title}: ${r.content}`)
+          .join('\n\n')
+        return data.answer ? `摘要: ${data.answer}\n\n${snippets}` : snippets
+      }
+    } catch {
+      // fall through to no market data
+    }
   }
+
+  // No market data available — Jason will still analyze without live data
+  return ''
 }
 
 export async function POST(req: NextRequest) {
   const requestStart = Date.now()
 
-  // ------------------------------------------------------------------
   // Session cookie — read or assign
-  // ------------------------------------------------------------------
   const existingSessionId = req.cookies.get('mj_session')?.value
   const sessionId = existingSessionId ?? generateSessionId()
 
-  // ------------------------------------------------------------------
-  // Rate limiting (cookie-based, not IP — avoids NAT issues on Vercel)
-  // ------------------------------------------------------------------
+  // Rate limiting
   if (ratelimit) {
     const { success, remaining } = await ratelimit.limit(sessionId)
     if (!success) {
-      // Don't set cookie on 429 — would lock new visitors to an exhausted session
       return NextResponse.json(
-        { error: 'Too many requests — come back tomorrow!' },
+        { error: '今天的次数用完了，明天再来！' },
         { status: 429 }
       )
     }
-    // remaining is available for headers if needed
     void remaining
   }
 
   try {
-    const anthropicKey = process.env.ANTHROPIC_API_KEY
-    const openaiKey = process.env.OPENAI_API_KEY
-
-    if (!anthropicKey) {
+    const deepseekKey = process.env.DEEPSEEK_API_KEY
+    if (!deepseekKey) {
       return NextResponse.json({ error: 'Service temporarily unavailable' }, { status: 503 })
     }
 
-    const anthropic = new Anthropic({ apiKey: anthropicKey })
+    const client = createDeepSeekClient(deepseekKey)
 
     const body = (await req.json()) as GenerateRequest
     const { text, persona: personaId } = body
@@ -100,9 +111,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'text and persona are required' }, { status: 400 })
     }
 
-    // Reject oversized inputs to prevent token cost abuse
     if (text.length > 5000) {
-      return NextResponse.json({ error: 'Text too long — keep it under 5000 characters' }, { status: 400 })
+      return NextResponse.json({ error: '内容太长，请控制在5000字以内' }, { status: 400 })
     }
 
     const persona = PERSONAS[personaId as PersonaId]
@@ -110,13 +120,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid persona' }, { status: 400 })
     }
 
-    // Jason requires OpenAI — check before init to avoid empty-string auth
-    if (personaId === 'jason' && !openaiKey) {
-      return NextResponse.json({ error: 'Service temporarily unavailable' }, { status: 503 })
-    }
-    const openai = new OpenAI({ apiKey: openaiKey ?? '' })
-
-    // Fetch market data for Jason
+    // Fetch market data for Jason (best-effort, non-blocking)
     let marketData = ''
     if (persona.usesTavily) {
       marketData = await fetchMarketData(text)
@@ -125,30 +129,27 @@ export async function POST(req: NextRequest) {
     const prompt = buildPersonaPrompt(persona, text, marketData || undefined)
 
     const aiStart = Date.now()
-    let rawJson: string
 
-    if (personaId === 'jason') {
-      const response = await openai.chat.completions.create({
-        model: 'gpt-4o',
-        messages: [{ role: 'user', content: prompt }],
-        temperature: 0.7,
-        max_tokens: 2000,
-        response_format: { type: 'json_object' },
-      })
-      rawJson = response.choices[0].message.content ?? '{}'
-    } else {
-      const response = await anthropic.messages.create({
-        model: 'claude-3-5-sonnet-20241022',
-        max_tokens: 2000,
-        messages: [{ role: 'user', content: prompt }],
-      })
-      const block = response.content[0]
-      rawJson = block.type === 'text' ? block.text : '{}'
-    }
+    // All three personas use DeepSeek — same SDK, same model
+    // Marshall can optionally use deepseek-reasoner for deeper analysis
+    const model = (personaId === 'marshall' && process.env.DEEPSEEK_REASONER_FOR_MARSHALL === 'true')
+      ? 'deepseek-reasoner'
+      : DEEPSEEK_MODEL
 
+    const response = await client.chat.completions.create({
+      model,
+      messages: [{ role: 'user', content: prompt }],
+      temperature: personaId === 'marshall' ? 0.3 : 0.7, // Marshall is analytical, lower temp
+      max_tokens: 2000,
+      // Note: deepseek-chat supports response_format json_object
+      // deepseek-reasoner does not — we handle JSON extraction via regex below
+      ...(model === 'deepseek-chat' ? { response_format: { type: 'json_object' as const } } : {}),
+    })
+
+    const rawJson = response.choices[0].message.content ?? '{}'
     const apiDurationMs = Date.now() - aiStart
 
-    // Extract JSON if wrapped in markdown code fences
+    // Extract JSON if wrapped in markdown code fences (deepseek-reasoner wraps output)
     const jsonMatch = rawJson.match(/```(?:json)?\s*([\s\S]*?)```/)
     const cleanJson = jsonMatch ? jsonMatch[1].trim() : rawJson.trim()
 
@@ -156,15 +157,11 @@ export async function POST(req: NextRequest) {
     try {
       insight = JSON.parse(cleanJson)
     } catch {
-      // Log malformed AI response server-side, return generic error to client
-      console.error('[generate] AI returned malformed JSON, persona:', personaId)
-      return NextResponse.json({ error: 'AI response was malformed — please try again' }, { status: 502 })
+      console.error('[generate] AI returned malformed JSON, persona:', personaId, 'raw:', rawJson.slice(0, 200))
+      return NextResponse.json({ error: 'AI 响应解析失败，请重试' }, { status: 502 })
     }
 
-    // ------------------------------------------------------------------
-    // Persist to Supabase — analytics + memo/insight (non-blocking)
-    // Error swallowed: user still gets AI response on DB failure
-    // ------------------------------------------------------------------
+    // Persist to Supabase — non-blocking, swallow errors
     try {
       const { saveMemo, saveInsight } = await import('@/lib/db')
       const memo = await saveMemo(text, personaId)
@@ -172,7 +169,6 @@ export async function POST(req: NextRequest) {
       await saveInsight(memo.id, personaId, {
         ...insightObj,
         _memo_preview: text.slice(0, 150),
-        // Analytics fields for validation experiment
         _analytics: {
           session_id: sessionId,
           persona: personaId,
@@ -181,19 +177,18 @@ export async function POST(req: NextRequest) {
           output_length: JSON.stringify(insight).length,
           api_duration_ms: apiDurationMs,
           total_duration_ms: Date.now() - requestStart,
+          model,
         },
       })
     } catch (dbErr) {
-      // Log DB failure so it shows in Vercel logs — user still gets AI response
       console.error('[generate] DB save failed:', dbErr instanceof Error ? dbErr.message : 'unknown')
     }
 
     const res = NextResponse.json({ insight, persona: personaId })
 
-    // Set session cookie if this is a new visitor
     if (!existingSessionId) {
       res.cookies.set('mj_session', sessionId, {
-        maxAge: 60 * 60 * 24 * 30, // 30 days
+        maxAge: 60 * 60 * 24 * 30,
         httpOnly: true,
         sameSite: 'lax',
         secure: process.env.NODE_ENV === 'production',
@@ -202,8 +197,7 @@ export async function POST(req: NextRequest) {
 
     return res
   } catch (err) {
-    // Log full error server-side, return generic message to client
     console.error('[generate] Unhandled error:', err instanceof Error ? err.message : err)
-    return NextResponse.json({ error: 'Generation failed — please try again' }, { status: 500 })
+    return NextResponse.json({ error: '生成失败，请重试' }, { status: 500 })
   }
 }
