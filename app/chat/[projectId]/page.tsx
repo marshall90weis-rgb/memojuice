@@ -8,64 +8,85 @@ import Link from 'next/link'
 import ChatBubble from '@/components/chat/ChatBubble'
 import MessageInput from '@/components/chat/MessageInput'
 import PersonaAvatar from '@/components/chat/PersonaAvatar'
+import ActionPlanCard from '@/components/chat/ActionPlanCard'
+import type { ActionPlanData } from '@/components/chat/ActionPlanCard'
 import type { Message } from '@/components/chat/ChatBubble'
 import type { PersonaId } from '@/lib/personas'
+import { useLanguage } from '@/contexts/LanguageContext'
 
 const PERSONA_IDS = ['christal', 'jason', 'marshall'] as const
 
-// Typing indicator placeholder messages
-const TYPING_PLACEHOLDERS: Record<string, Message> = {
-  christal: { id: '__typing_christal', role: 'christal', content: '', reply_to: null, created_at: '' },
-  jason: { id: '__typing_jason', role: 'jason', content: '', reply_to: null, created_at: '' },
-  marshall: { id: '__typing_marshall', role: 'marshall', content: '', reply_to: null, created_at: '' },
-}
+// Streaming partial messages keyed by personaId
+type StreamingMessages = Partial<Record<PersonaId, string>>
 
 export default function ChatPage() {
   const params = useParams()
   const router = useRouter()
   const projectId = params.projectId as string
+  const { lang, t } = useLanguage()
 
   const [messages, setMessages] = useState<Message[]>([])
-  const [projectTitle, setProjectTitle] = useState('项目讨论')
+  const [projectTitle, setProjectTitle] = useState('')
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [typingPersonas, setTypingPersonas] = useState<Set<string>>(new Set())
+  const [streamingMessages, setStreamingMessages] = useState<StreamingMessages>({})
   const [isSending, setIsSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [actionPlan, setActionPlan] = useState<ActionPlanData | null>(null)
 
   const bottomRef = useRef<HTMLDivElement>(null)
   const messageMap = useRef<Map<string, Message>>(new Map())
+  const abortRef = useRef<AbortController | null>(null)
 
   // Load messages on mount
   useEffect(() => {
     if (!projectId) return
-    fetch(`/api/projects/${projectId}/messages`)
-      .then((r) => r.json())
-      .then((data) => {
+
+    let cancelled = false
+
+    async function loadMessages() {
+      try {
+        const r = await fetch(`/api/projects/${projectId}/messages`)
+        const data = await r.json() as { messages?: Message[] }
         const msgs: Message[] = data.messages ?? []
-        setMessages(msgs)
-        msgs.forEach((m) => messageMap.current.set(m.id, m))
-        // Extract project title from first user message
-        const firstUser = msgs.find((m) => m.role === 'user')
-        if (firstUser) {
-          setProjectTitle(firstUser.content.slice(0, 20) + (firstUser.content.length > 20 ? '...' : ''))
+
+        if (!cancelled) {
+          setMessages(msgs)
+          msgs.forEach((m) => messageMap.current.set(m.id, m))
+          const firstUser = msgs.find((m) => m.role === 'user')
+          if (firstUser) {
+            setProjectTitle(firstUser.content.slice(0, 20) + (firstUser.content.length > 20 ? '...' : ''))
+          }
         }
-      })
-      .catch(() => setError('加载消息失败'))
-  }, [projectId])
+      } catch {
+        if (!cancelled) setError(t.chat.loadError)
+      }
+    }
+
+    loadMessages()
+    return () => { cancelled = true }
+  }, [projectId, t.chat.loadError])
 
   // Auto-scroll to bottom
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, typingPersonas])
+  }, [messages, typingPersonas, streamingMessages, actionPlan])
 
   const handleSend = useCallback(async (text: string, targetPersona?: PersonaId) => {
     if (isSending) return
     setIsSending(true)
     setError(null)
+    setActionPlan(null)
 
-    // Optimistically add user message
+    // Abort any previous stream
+    abortRef.current?.abort()
+    const abort = new AbortController()
+    abortRef.current = abort
+
+    // Optimistic user message
+    const tempId = `__temp_${Date.now()}`
     const tempUserMsg: Message = {
-      id: `__temp_${Date.now()}`,
+      id: tempId,
       role: 'user',
       content: text,
       reply_to: replyTo?.id ?? null,
@@ -73,67 +94,153 @@ export default function ChatPage() {
     }
     setMessages((prev) => [...prev, tempUserMsg])
 
-    // Show typing indicators for responding personas
-    const respondingPersonas = targetPersona ? [targetPersona] : PERSONA_IDS
+    const respondingPersonas = targetPersona ? [targetPersona] : [...PERSONA_IDS]
     setTypingPersonas(new Set(respondingPersonas))
+    setStreamingMessages({})
     setReplyTo(null)
 
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: text,
-          projectId,
-          replyToId: replyTo?.id,
-          targetPersona,
-        }),
+        body: JSON.stringify({ message: text, projectId, replyToId: replyTo?.id, targetPersona, lang }),
+        signal: abort.signal,
       })
 
-      const data = await res.json()
-
-      if (!res.ok) {
-        setError(data.error ?? '发送失败')
-        setMessages((prev) => prev.filter((m) => m.id !== tempUserMsg.id))
+      if (!res.ok || !res.body) {
+        const data = await res.json().catch(() => ({}))
+        setError((data as { error?: string }).error ?? '发送失败')
+        setMessages((prev) => prev.filter((m) => m.id !== tempId))
         return
       }
 
-      // Replace temp user msg with real one + add AI replies
-      const { userMessageId, replies } = data
+      const reader = res.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      let realUserMsgId = tempId
 
-      setMessages((prev) => {
-        const withoutTemp = prev.filter((m) => m.id !== tempUserMsg.id)
-        const realUserMsg: Message = { ...tempUserMsg, id: userMessageId }
-        messageMap.current.set(userMessageId, realUserMsg)
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
 
-        const aiMessages: Message[] = (replies ?? []).map((r: { personaId: string; messageId: string; content: string }) => {
-          const m: Message = {
-            id: r.messageId,
-            role: r.personaId,
-            content: r.content,
-            reply_to: replyTo?.id ?? null,
-            created_at: new Date().toISOString(),
+        buffer += decoder.decode(value, { stream: true })
+        const parts = buffer.split('\n\n')
+        buffer = parts.pop() ?? ''
+
+        for (const part of parts) {
+          const line = part.split('\n').find((l) => l.startsWith('data: '))
+          if (!line) continue
+          const raw = line.slice(6).trim()
+          if (!raw) continue
+
+          let event: Record<string, unknown>
+          try { event = JSON.parse(raw) } catch { continue }
+
+          const type = event.type as string
+
+          if (type === 'init') {
+            realUserMsgId = event.userMessageId as string
+            setMessages((prev) =>
+              prev.map((m) => m.id === tempId ? { ...m, id: realUserMsgId } : m)
+            )
+            messageMap.current.set(realUserMsgId, { ...tempUserMsg, id: realUserMsgId })
+            if (event.isNewProject && event.projectId !== projectId) {
+              router.replace(`/chat/${event.projectId as string}`)
+            }
           }
-          messageMap.current.set(m.id, m)
-          return m
-        })
 
-        return [...withoutTemp, realUserMsg, ...aiMessages]
-      })
-    } catch {
-      setError('网络错误，请重试')
-      setMessages((prev) => prev.filter((m) => m.id !== tempUserMsg.id))
+          if (type === 'persona_start') {
+            const pid = event.personaId as PersonaId
+            setTypingPersonas((prev) => new Set(prev).add(pid))
+            setStreamingMessages((prev) => ({ ...prev, [pid]: '' }))
+          }
+
+          if (type === 'delta') {
+            const pid = event.personaId as PersonaId
+            const delta = event.delta as string
+            setStreamingMessages((prev) => ({
+              ...prev,
+              [pid]: (prev[pid] ?? '') + delta,
+            }))
+            setTypingPersonas((prev) => {
+              const next = new Set(prev)
+              next.delete(pid)
+              return next
+            })
+          }
+
+          if (type === 'persona_done') {
+            const pid = event.personaId as PersonaId
+            const msgId = event.messageId as string
+            const content = event.content as string
+            const finalMsg: Message = {
+              id: msgId,
+              role: pid,
+              content,
+              reply_to: replyTo?.id ?? null,
+              created_at: new Date().toISOString(),
+            }
+            messageMap.current.set(msgId, finalMsg)
+            setMessages((prev) => [...prev, finalMsg])
+            setStreamingMessages((prev) => {
+              const next = { ...prev }
+              delete next[pid]
+              return next
+            })
+            setTypingPersonas((prev) => {
+              const next = new Set(prev)
+              next.delete(pid)
+              return next
+            })
+          }
+
+          if (type === 'action_plan_ready') {
+            setActionPlan(event.plans as ActionPlanData)
+          }
+
+          if (type === 'persona_error') {
+            const pid = event.personaId as PersonaId
+            setStreamingMessages((prev) => {
+              const next = { ...prev }
+              delete next[pid]
+              return next
+            })
+            setTypingPersonas((prev) => {
+              const next = new Set(prev)
+              next.delete(pid)
+              return next
+            })
+          }
+        }
+      }
+    } catch (err) {
+      if ((err as Error).name !== 'AbortError') {
+        setError(t.chat.networkError)
+        setMessages((prev) => prev.filter((m) => m.id !== tempId))
+      }
     } finally {
       setTypingPersonas(new Set())
+      setStreamingMessages({})
       setIsSending(false)
     }
-  }, [isSending, projectId, replyTo])
+  }, [isSending, projectId, replyTo, router, lang, t.chat.networkError])
 
-  // Build display list: real messages + typing indicators
-  const displayItems = [
-    ...messages,
-    ...Array.from(typingPersonas).map((p) => TYPING_PLACEHOLDERS[p]).filter(Boolean),
-  ]
+  // Build display list: real messages + streaming partials + typing indicators
+  const streamingItems: Message[] = (Object.entries(streamingMessages) as [PersonaId, string][]).map(
+    ([pid, content]) => ({
+      id: `__streaming_${pid}`,
+      role: pid,
+      content,
+      reply_to: null,
+      created_at: '',
+    })
+  )
+
+  const typingItems: Message[] = Array.from(typingPersonas)
+    .filter((p) => !(p in streamingMessages))
+    .map((p) => ({ id: `__typing_${p}`, role: p, content: '', reply_to: null, created_at: '' }))
+
+  const displayItems = [...messages, ...streamingItems, ...typingItems]
 
   return (
     <div className="flex flex-col h-screen bg-charcoal max-w-lg mx-auto">
@@ -154,7 +261,6 @@ export default function ChatPage() {
           </div>
         </div>
 
-        {/* Persona avatars in header */}
         <div className="flex -space-x-2">
           {PERSONA_IDS.map((p) => (
             <PersonaAvatar key={p} personaId={p} size={26} className="ring-2 ring-charcoal" />
@@ -164,20 +270,21 @@ export default function ChatPage() {
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
-        {messages.length === 0 && typingPersonas.size === 0 && (
+        {messages.length === 0 && typingPersonas.size === 0 && Object.keys(streamingMessages).length === 0 && (
           <div className="flex flex-col items-center justify-center h-full gap-3 text-center">
             <div className="flex -space-x-3">
               {PERSONA_IDS.map((p) => (
                 <PersonaAvatar key={p} personaId={p} size={44} className="ring-2 ring-charcoal" />
               ))}
             </div>
-            <p className="text-sm text-white/40">合伙人们在等你分享想法...</p>
+            <p className="text-sm text-white/40">{t.chat.waiting}</p>
           </div>
         )}
 
         <AnimatePresence mode="popLayout">
           {displayItems.map((msg) => {
             const isTyping = msg.id.startsWith('__typing_')
+            const isStreaming = msg.id.startsWith('__streaming_')
             const replyToMsg = msg.reply_to ? messageMap.current.get(msg.reply_to) : null
 
             return (
@@ -185,14 +292,18 @@ export default function ChatPage() {
                 key={msg.id}
                 message={msg}
                 replyTo={replyToMsg}
-                onReply={!isTyping ? setReplyTo : undefined}
+                onReply={!isTyping && !isStreaming ? setReplyTo : undefined}
                 isTyping={isTyping}
               />
             )
           })}
         </AnimatePresence>
 
-        {/* Error */}
+        {/* Action plan card — appears after all three personas complete */}
+        {actionPlan && (
+          <ActionPlanCard data={actionPlan} />
+        )}
+
         {error && (
           <motion.div
             initial={{ opacity: 0 }}
@@ -200,16 +311,13 @@ export default function ChatPage() {
             className="text-center text-xs text-red-400 py-2"
           >
             {error}
-            <button onClick={() => setError(null)} className="ml-2 underline">
-              关闭
-            </button>
+            <button onClick={() => setError(null)} className="ml-2 underline">{t.chat.close}</button>
           </motion.div>
         )}
 
         <div ref={bottomRef} />
       </div>
 
-      {/* Input */}
       <MessageInput
         onSend={handleSend}
         replyTo={replyTo}

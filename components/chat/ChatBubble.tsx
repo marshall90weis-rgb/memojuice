@@ -105,7 +105,17 @@ export default function ChatBubble({ message, replyTo, onReply, isTyping }: Chat
               ))}
             </div>
           ) : (
-            <p className="whitespace-pre-wrap break-words">{message.content}</p>
+            <p className="whitespace-pre-wrap break-words">
+              {message.content}
+              {message.id.startsWith('__streaming_') && (
+                <motion.span
+                  className="inline-block w-0.5 h-[1em] ml-0.5 align-text-bottom rounded-sm"
+                  style={{ backgroundColor: color }}
+                  animate={{ opacity: [1, 0, 1] }}
+                  transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
+                />
+              )}
+            </p>
           )}
         </div>
 

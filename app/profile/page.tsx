@@ -6,6 +6,8 @@ import { User, Zap, Star, ChevronRight } from 'lucide-react'
 import BottomNav from '@/components/ui/BottomNav'
 import { getAllPersonas } from '@/lib/personas'
 import type { PersonaId } from '@/lib/personas'
+import { useLanguage } from '@/contexts/LanguageContext'
+import type { Lang } from '@/lib/i18n'
 
 const SIDE_HUSTLE_CATEGORIES = [
   'Content Creation', 'SaaS / Software', 'Consulting', 'E-commerce',
@@ -16,6 +18,7 @@ export default function ProfilePage() {
   const [preferredPersona, setPreferredPersona] = useState<PersonaId>('christal')
   const [category, setCategory] = useState('Content Creation')
   const personas = getAllPersonas()
+  const { lang, t, setLang } = useLanguage()
 
   return (
     <div className="min-h-screen bg-charcoal">
@@ -52,6 +55,26 @@ export default function ProfilePage() {
               <span className="stat-label text-white/30">{label}</span>
             </div>
           ))}
+        </div>
+
+        {/* Language Switch */}
+        <div className="space-y-3">
+          <p className="text-label uppercase tracking-widest text-white/40">{t.profile.language}</p>
+          <div className="flex gap-1 p-1 rounded-full bg-white/5 w-fit">
+            {(['zh', 'en'] as Lang[]).map((l) => (
+              <button
+                key={l}
+                onClick={() => setLang(l)}
+                className={`px-5 py-1.5 rounded-full text-sm font-semibold transition-all duration-150
+                  ${lang === l
+                    ? 'bg-volt text-charcoal'
+                    : 'text-white/40 hover:text-white/70'
+                  }`}
+              >
+                {l === 'zh' ? t.profile.langZh : t.profile.langEn}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Preferred Persona */}

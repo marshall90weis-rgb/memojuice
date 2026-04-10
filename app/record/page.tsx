@@ -40,20 +40,53 @@ function RecordContent() {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: memoText.trim(),
-          // No projectId — creates a new project automatically
-        }),
+        body: JSON.stringify({ message: memoText.trim() }),
       })
 
-      const data = await res.json()
-
       if (!res.ok) {
-        throw new Error(data.error ?? '提交失败')
+        const text = await res.text().catch(() => '')
+        let msg = '提交失败'
+        try { msg = (JSON.parse(text) as { error?: string }).error ?? msg } catch { /* ignore */ }
+        throw new Error(msg)
+      }
+      if (!res.body) throw new Error('提交失败')
+
+      // Read the full SSE stream — wait for 'done' so all AI replies are saved
+      const reader = res.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      let targetProjectId: string | null = null
+
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        buffer += decoder.decode(value, { stream: true })
+        const parts = buffer.split('\n\n')
+        buffer = parts.pop() ?? ''
+        for (const part of parts) {
+          const line = part.split('\n').find((l) => l.startsWith('data: '))
+          if (!line) continue
+          try {
+            const event = JSON.parse(line.slice(6).trim()) as Record<string, unknown>
+            if (event.type === 'init' && event.projectId) {
+              targetProjectId = event.projectId as string
+            }
+            if (event.type === 'done') {
+              // All AI replies are saved — navigate now
+              if (targetProjectId) {
+                router.push(`/chat/${targetProjectId}`)
+              }
+              return
+            }
+          } catch { continue }
+        }
       }
 
-      // Redirect to the newly created project's chat
-      router.push(`/chat/${data.projectId}`)
+      if (targetProjectId) {
+        router.push(`/chat/${targetProjectId}`)
+      } else {
+        throw new Error('创建群聊失败，请重试')
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : '提交失败，请重试')
       setStage('text')

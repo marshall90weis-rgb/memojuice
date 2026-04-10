@@ -95,3 +95,25 @@ export async function getMessage(id: string): Promise<MessageRow | null> {
   if (error) return null
   return data as MessageRow
 }
+
+export async function getRecentMessages(projectId: string, limit = 10): Promise<MessageRow[]> {
+  const client = createServerClient()
+  const { data, error } = await client
+    .from('messages')
+    .select('*')
+    .eq('project_id', projectId)
+    .order('created_at', { ascending: false })
+    .limit(limit)
+  if (error) return []
+  return ((data ?? []) as MessageRow[]).reverse()
+}
+
+export async function deleteProject(id: string, sessionId: string): Promise<void> {
+  const client = createServerClient()
+  const { error } = await client
+    .from('projects')
+    .delete()
+    .eq('id', id)
+    .eq('session_id', sessionId)
+  if (error) throw new Error(`Failed to delete project: ${error.message}`)
+}

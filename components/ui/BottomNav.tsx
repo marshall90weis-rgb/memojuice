@@ -3,15 +3,17 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { MessageSquare, Plus, User } from 'lucide-react'
-
-const NAV_ITEMS = [
-  { href: '/projects', label: '项目', icon: MessageSquare },
-  { href: '/record', label: '新建', icon: Plus },
-  { href: '/profile', label: '我的', icon: User },
-]
+import { useLanguage } from '@/contexts/LanguageContext'
 
 export default function BottomNav() {
   const pathname = usePathname()
+  const { t } = useLanguage()
+
+  const NAV_ITEMS = [
+    { href: '/projects', label: t.nav.projects, icon: MessageSquare },
+    { href: '/record', label: t.nav.record, icon: Plus },
+    { href: '/profile', label: t.nav.profile, icon: User },
+  ]
 
   return (
     <nav className="bottom-nav">
