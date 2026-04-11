@@ -9,6 +9,8 @@ import ChatBubble from '@/components/chat/ChatBubble'
 import MessageInput from '@/components/chat/MessageInput'
 import PersonaAvatar from '@/components/chat/PersonaAvatar'
 import ActionPlanCard from '@/components/chat/ActionPlanCard'
+import ShareButton from '@/components/ui/ShareButton'
+import PaywallModal from '@/components/ui/PaywallModal'
 import type { ActionPlanData } from '@/components/chat/ActionPlanCard'
 import type { Message } from '@/components/chat/ChatBubble'
 import type { PersonaId } from '@/lib/personas'
@@ -33,6 +35,11 @@ export default function ChatPage() {
   const [isSending, setIsSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [actionPlan, setActionPlan] = useState<ActionPlanData | null>(null)
+  const [paywallState, setPaywallState] = useState<{ open: boolean; used: number; limit: number }>({
+    open: false,
+    used: 0,
+    limit: 3,
+  })
 
   const bottomRef = useRef<HTMLDivElement>(null)
   const messageMap = useRef<Map<string, Message>>(new Map())
@@ -108,8 +115,13 @@ export default function ChatPage() {
       })
 
       if (!res.ok || !res.body) {
-        const data = await res.json().catch(() => ({}))
-        setError((data as { error?: string }).error ?? '发送失败')
+        const data = await res.json().catch(() => ({})) as { error?: string; used?: number; limit?: number }
+        if (res.status === 402 && data.error === 'free_tier_exceeded') {
+          setPaywallState({ open: true, used: data.used ?? 0, limit: data.limit ?? 3 })
+          setMessages((prev) => prev.filter((m) => m.id !== tempId))
+          return
+        }
+        setError(data.error ?? '发送失败')
         setMessages((prev) => prev.filter((m) => m.id !== tempId))
         return
       }
@@ -261,10 +273,13 @@ export default function ChatPage() {
           </div>
         </div>
 
-        <div className="flex -space-x-2">
-          {PERSONA_IDS.map((p) => (
-            <PersonaAvatar key={p} personaId={p} size={26} className="ring-2 ring-charcoal" />
-          ))}
+        <div className="flex items-center gap-2">
+          <div className="flex -space-x-2">
+            {PERSONA_IDS.map((p) => (
+              <PersonaAvatar key={p} personaId={p} size={26} className="ring-2 ring-charcoal" />
+            ))}
+          </div>
+          <ShareButton projectId={projectId} />
         </div>
       </header>
 
@@ -323,6 +338,14 @@ export default function ChatPage() {
         replyTo={replyTo}
         onCancelReply={() => setReplyTo(null)}
         disabled={isSending}
+      />
+
+      <PaywallModal
+        isOpen={paywallState.open}
+        onClose={() => setPaywallState((s) => ({ ...s, open: false }))}
+        used={paywallState.used}
+        limit={paywallState.limit}
+        isLoggedIn={false}
       />
     </div>
   )

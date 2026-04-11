@@ -8,9 +8,12 @@ type MessageInsert = Database['public']['Tables']['messages']['Insert']
 
 // ── Projects ────────────────────────────────────────────────────────────────
 
-export async function createProject(sessionId: string, title: string): Promise<ProjectRow> {
+export async function createProject(sessionId: string, title: string, userId?: string | null): Promise<ProjectRow> {
   const client = createServerClient()
   const insert: ProjectInsert = { session_id: sessionId, title }
+  if (userId) {
+    (insert as Record<string, unknown>).user_id = userId
+  }
   const { data, error } = await client
     .from('projects')
     .insert(insert as never)
@@ -28,6 +31,17 @@ export async function getProjects(sessionId: string): Promise<ProjectRow[]> {
     .eq('session_id', sessionId)
     .order('updated_at', { ascending: false })
   if (error) throw new Error(`Failed to get projects: ${error.message}`)
+  return (data ?? []) as ProjectRow[]
+}
+
+export async function getProjectsByUser(userId: string): Promise<ProjectRow[]> {
+  const client = createServerClient()
+  const { data, error } = await client
+    .from('projects')
+    .select('*')
+    .eq('user_id', userId)
+    .order('updated_at', { ascending: false })
+  if (error) throw new Error(`Failed to get projects by user: ${error.message}`)
   return (data ?? []) as ProjectRow[]
 }
 

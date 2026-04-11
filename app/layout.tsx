@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
 import { LanguageProvider } from '@/contexts/LanguageContext'
+import EmailCaptureModal from '@/components/ui/EmailCaptureModal'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-full bg-charcoal dark:bg-charcoal antialiased overflow-x-hidden">
         <LanguageProvider>
           {children}
+          <EmailCaptureModal />
         </LanguageProvider>
       </body>
     </html>

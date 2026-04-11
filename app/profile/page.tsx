@@ -1,13 +1,15 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { User, Zap, Star, ChevronRight } from 'lucide-react'
+import { User, Zap, Star, ChevronRight, Crown } from 'lucide-react'
+import Link from 'next/link'
 import BottomNav from '@/components/ui/BottomNav'
 import { getAllPersonas } from '@/lib/personas'
 import type { PersonaId } from '@/lib/personas'
 import { useLanguage } from '@/contexts/LanguageContext'
 import type { Lang } from '@/lib/i18n'
+import { createBrowserClient } from '@supabase/ssr'
 
 const SIDE_HUSTLE_CATEGORIES = [
   'Content Creation', 'SaaS / Software', 'Consulting', 'E-commerce',
@@ -17,8 +19,29 @@ const SIDE_HUSTLE_CATEGORIES = [
 export default function ProfilePage() {
   const [preferredPersona, setPreferredPersona] = useState<PersonaId>('christal')
   const [category, setCategory] = useState('Content Creation')
+  const [userEmail, setUserEmail] = useState<string | null>(null)
+  const [isPro, setIsPro] = useState(false)
+  const [usageCount, setUsageCount] = useState<number | null>(null)
   const personas = getAllPersonas()
   const { lang, t, setLang } = useLanguage()
+
+  useEffect(() => {
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    )
+    supabase.auth.getUser().then(({ data }) => {
+      setUserEmail(data.user?.email ?? null)
+    })
+
+    fetch('/api/usage').then(async (r) => {
+      if (r.ok) {
+        const d = await r.json() as { used?: number; isPro?: boolean }
+        setUsageCount(d.used ?? 0)
+        setIsPro(d.isPro ?? false)
+      }
+    }).catch(() => {})
+  }, [])
 
   return (
     <div className="min-h-screen bg-charcoal">
@@ -55,6 +78,68 @@ export default function ProfilePage() {
               <span className="stat-label text-white/30">{label}</span>
             </div>
           ))}
+        </div>
+
+        {/* Subscription Status */}
+        <div className={`rounded-card p-4 border ${isPro ? 'border-volt/30 bg-volt/5' : 'border-white/10 bg-white/3'}`}>
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              {isPro ? (
+                <Crown size={16} className="text-volt" />
+              ) : (
+                <Zap size={16} className="text-white/40" />
+              )}
+              <span className="text-sm font-bold text-white">
+                {isPro ? 'Pro 会员' : '免费版'}
+              </span>
+              {isPro && (
+                <span className="px-2 py-0.5 rounded-full bg-volt/20 text-volt text-xs font-bold">PRO</span>
+              )}
+            </div>
+            {!isPro && (
+              <Link
+                href="/pricing"
+                className="text-xs font-bold text-volt hover:text-volt/80 transition-colors"
+              >
+                升级 Pro →
+              </Link>
+            )}
+          </div>
+
+          {!isPro && usageCount !== null && (
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <span className="text-xs text-white/40">本月分析次数</span>
+                <span className="text-xs font-bold text-white/60">{usageCount}/3</span>
+              </div>
+              <div className="h-1.5 rounded-full bg-white/8 overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-volt transition-all"
+                  style={{ width: `${Math.min((usageCount / 3) * 100, 100)}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {isPro && (
+            <form action="/api/stripe/portal" method="POST">
+              <button
+                type="submit"
+                className="text-xs text-white/40 hover:text-white/60 transition-colors underline"
+              >
+                管理订阅
+              </button>
+            </form>
+          )}
+
+          {!userEmail && (
+            <p className="text-xs text-white/30 mt-2">
+              <Link href="/auth/login" className="text-volt/70 hover:text-volt underline">
+                登录
+              </Link>{' '}
+              以同步跨设备数据
+            </p>
+          )}
         </div>
 
         {/* Language Switch */}

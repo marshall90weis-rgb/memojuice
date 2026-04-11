@@ -2,12 +2,13 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Plus, MessageSquare, ChevronRight } from 'lucide-react'
+import { Plus, MessageSquare, ChevronRight, LogIn } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import BottomNav from '@/components/ui/BottomNav'
 import PersonaAvatar from '@/components/chat/PersonaAvatar'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { createBrowserClient } from '@supabase/ssr'
 
 interface Project {
   id: string
@@ -23,9 +24,20 @@ export default function ProjectsPage() {
   const [loading, setLoading] = useState(true)
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [userEmail, setUserEmail] = useState<string | null>(null)
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const router = useRouter()
   const { t } = useLanguage()
+
+  useEffect(() => {
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    )
+    supabase.auth.getUser().then(({ data }) => {
+      setUserEmail(data.user?.email ?? null)
+    })
+  }, [])
 
   useEffect(() => {
     fetch('/api/projects')
@@ -76,13 +88,33 @@ export default function ProjectsPage() {
   return (
     <div className="min-h-screen bg-charcoal">
       <header className="px-5 pt-14 pb-6">
-        <div className="max-w-lg mx-auto">
-          <p className="text-label uppercase tracking-widest text-white/40 mb-1">
-            {t.projects.pageLabel}
-          </p>
-          <h1 className="text-2xl font-extrabold text-white tracking-tight">
-            Memo<span className="text-volt">Juice</span>
-          </h1>
+        <div className="max-w-lg mx-auto flex items-start justify-between">
+          <div>
+            <p className="text-label uppercase tracking-widest text-white/40 mb-1">
+              {t.projects.pageLabel}
+            </p>
+            <h1 className="text-2xl font-extrabold text-white tracking-tight">
+              Memo<span className="text-volt">Juice</span>
+            </h1>
+          </div>
+
+          {userEmail ? (
+            <Link href="/profile">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-pill bg-white/8 border border-white/10 hover:bg-white/12 transition-colors">
+                <div className="w-5 h-5 rounded-full bg-volt/20 flex items-center justify-center">
+                  <span className="text-xs font-bold text-volt">{userEmail[0].toUpperCase()}</span>
+                </div>
+                <span className="text-xs text-white/60 max-w-[100px] truncate">{userEmail}</span>
+              </div>
+            </Link>
+          ) : (
+            <Link href="/auth/login">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-white/8 border border-white/10 hover:bg-white/12 transition-colors">
+                <LogIn size={13} className="text-white/50" />
+                <span className="text-xs font-semibold text-white/60">登录</span>
+              </div>
+            </Link>
+          )}
         </div>
       </header>
 

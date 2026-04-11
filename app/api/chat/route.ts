@@ -3,6 +3,8 @@ import OpenAI from 'openai'
 import { PERSONAS } from '@/lib/personas'
 import type { PersonaId } from '@/lib/personas'
 import { createProject, addMessage, touchProject, getMessage, getRecentMessages } from '@/lib/chat'
+import { getUser, isProSubscriber, getAnalysisCount, incrementAnalysisCount } from '@/lib/supabase-auth'
+import { FREE_TIER_LIMIT } from '@/lib/stripe'
 
 const PERSONA_IDS: PersonaId[] = ['christal', 'jason', 'marshall']
 
@@ -123,6 +125,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Service unavailable' }, { status: 503 })
   }
 
+  // ── Paywall check ──────────────────────────────────────────────────────────
+  const user = await getUser()
+  const sessionId = getSessionId(req)
+  const [analysisCount, isPro] = await Promise.all([
+    getAnalysisCount(user?.id, user ? null : sessionId),
+    user ? isProSubscriber(user.id) : Promise.resolve(false),
+  ])
+
+  if (!isPro && analysisCount >= FREE_TIER_LIMIT) {
+    return NextResponse.json(
+      { error: 'free_tier_exceeded', used: analysisCount, limit: FREE_TIER_LIMIT },
+      { status: 402 }
+    )
+  }
+  // ───────────────────────────────────────────────────────────────────────────
+
   const body = await req.json() as {
     message: string
     projectId?: string
@@ -140,8 +158,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: '消息太长，请控制在2000字以内' }, { status: 400 })
   }
 
-  const sessionId = getSessionId(req)
-
   // Resolve reply-to content
   let replyToContent: string | undefined
   if (replyToId) {
@@ -154,7 +170,7 @@ export async function POST(req: NextRequest) {
   let isNewProject = false
   if (!currentProjectId) {
     const title = message.slice(0, 30) + (message.length > 30 ? '...' : '')
-    const project = await createProject(sessionId, title)
+    const project = await createProject(sessionId, title, user?.id ?? null)
     currentProjectId = project.id
     isNewProject = true
   }
@@ -261,6 +277,8 @@ export async function POST(req: NextRequest) {
       }
 
       await touchProject(currentProjectId!).catch(() => {})
+      // Increment analysis count after successful completion
+      await incrementAnalysisCount(user?.id, user ? null : sessionId).catch(() => {})
       enqueue({ type: 'done' })
       controller.close()
     },
