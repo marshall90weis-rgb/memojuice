@@ -21,7 +21,7 @@ const PERSONA_CONFIG = {
   marshall: { color: '#F59E0B', key: 'marshall' as const },
 } as const
 
-function parseLines(text: string): string[] {
+export function parseLines(text: string): string[] {
   return text
     .split('\n')
     .map((l) => l.replace(/^[·•\-\*]\s*/, '').trim())

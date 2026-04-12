@@ -23,6 +23,10 @@ export const TEXT: Record<Lang, any> = {
       loadError: '加载消息失败',
       close: '关闭',
       replyBtn: '引用回复',
+      tabChat: '聊天',
+      tabTasks: '任务',
+      tasksEmpty: '合伙人还没给出行动建议',
+      tasksProgress: (done: number, total: number) => `${done} / ${total} 已完成`,
     },
     input: { placeholder: '输入你的想法或问题...' },
     actionPlan: {
@@ -57,6 +61,10 @@ export const TEXT: Record<Lang, any> = {
       loadError: 'Failed to load messages',
       close: 'Close',
       replyBtn: 'Reply',
+      tabChat: 'Chat',
+      tabTasks: 'Tasks',
+      tasksEmpty: 'No action plan yet from your partners',
+      tasksProgress: (done: number, total: number) => `${done} / ${total} done`,
     },
     input: { placeholder: 'Type your idea or question...' },
     actionPlan: {
@@ -82,7 +90,17 @@ export interface TextMap {
     hoursAgo: (n: number) => string
     daysAgo: (n: number) => string
   }
-  chat: { waiting: string; networkError: string; loadError: string; close: string; replyBtn: string }
+  chat: {
+    waiting: string
+    networkError: string
+    loadError: string
+    close: string
+    replyBtn: string
+    tabChat: string
+    tabTasks: string
+    tasksEmpty: string
+    tasksProgress: (done: number, total: number) => string
+  }
   input: { placeholder: string }
   actionPlan: { title: string; subtitle: string; christal: string; jason: string; marshall: string }
   profile: { language: string; langZh: string; langEn: string }

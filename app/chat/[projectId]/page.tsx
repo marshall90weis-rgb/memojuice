@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronLeft, Users } from 'lucide-react'
@@ -9,6 +9,7 @@ import ChatBubble from '@/components/chat/ChatBubble'
 import MessageInput from '@/components/chat/MessageInput'
 import PersonaAvatar from '@/components/chat/PersonaAvatar'
 import ActionPlanCard from '@/components/chat/ActionPlanCard'
+import TaskLanesPanel from '@/components/chat/TaskLanesPanel'
 import ShareButton from '@/components/ui/ShareButton'
 import PaywallModal from '@/components/ui/PaywallModal'
 import type { ActionPlanData } from '@/components/chat/ActionPlanCard'
@@ -35,6 +36,7 @@ export default function ChatPage() {
   const [isSending, setIsSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [actionPlan, setActionPlan] = useState<ActionPlanData | null>(null)
+  const [activeTab, setActiveTab] = useState<'chat' | 'tasks'>('chat')
   const [paywallState, setPaywallState] = useState<{ open: boolean; used: number; limit: number }>({
     open: false,
     used: 0,
@@ -237,6 +239,32 @@ export default function ChatPage() {
     }
   }, [isSending, projectId, replyTo, router, lang, t.chat.networkError])
 
+  // Rebuild ActionPlanData from loaded messages as a fallback (survives page reload).
+  // The full persona message content stored in DB still contains the ---ACTION--- separator,
+  // so we can reconstruct the same shape that the SSE stream emits during a live session.
+  const effectiveActionPlan = useMemo<ActionPlanData | null>(() => {
+    if (actionPlan) return actionPlan
+    const latestUserMsg = [...messages].reverse().find((m) => m.role === 'user')
+    if (!latestUserMsg) return null
+    const SEP = '---ACTION---'
+    const plans: Record<PersonaId, string> = { christal: '', jason: '', marshall: '' }
+    for (const m of messages) {
+      if (m.role === 'christal' || m.role === 'jason' || m.role === 'marshall') {
+        const idx = m.content.indexOf(SEP)
+        if (idx >= 0) {
+          plans[m.role] = m.content.slice(idx + SEP.length).trim()
+        }
+      }
+    }
+    if (!plans.christal && !plans.jason && !plans.marshall) return null
+    return { ...plans, roundId: latestUserMsg.id }
+  }, [actionPlan, messages])
+
+  // Reset to chat tab whenever a brand-new action plan arrives (new round in progress).
+  useEffect(() => {
+    if (actionPlan) setActiveTab('chat')
+  }, [actionPlan])
+
   // Build display list: real messages + streaming partials + typing indicators
   const streamingItems: Message[] = (Object.entries(streamingMessages) as [PersonaId, string][]).map(
     ([pid, content]) => ({
@@ -283,55 +311,105 @@ export default function ChatPage() {
         </div>
       </header>
 
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
-        {messages.length === 0 && typingPersonas.size === 0 && Object.keys(streamingMessages).length === 0 && (
-          <div className="flex flex-col items-center justify-center h-full gap-3 text-center">
-            <div className="flex -space-x-3">
-              {PERSONA_IDS.map((p) => (
-                <PersonaAvatar key={p} personaId={p} size={44} className="ring-2 ring-charcoal" />
-              ))}
-            </div>
-            <p className="text-sm text-white/40">{t.chat.waiting}</p>
-          </div>
-        )}
-
-        <AnimatePresence mode="popLayout">
-          {displayItems.map((msg) => {
-            const isTyping = msg.id.startsWith('__typing_')
-            const isStreaming = msg.id.startsWith('__streaming_')
-            const replyToMsg = msg.reply_to ? messageMap.current.get(msg.reply_to) : null
-
-            return (
-              <ChatBubble
-                key={msg.id}
-                message={msg}
-                replyTo={replyToMsg}
-                onReply={!isTyping && !isStreaming ? setReplyTo : undefined}
-                isTyping={isTyping}
-              />
-            )
-          })}
-        </AnimatePresence>
-
-        {/* Action plan card — appears after all three personas complete */}
-        {actionPlan && (
-          <ActionPlanCard data={actionPlan} />
-        )}
-
-        {error && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="text-center text-xs text-red-400 py-2"
+      {/* Tab bar — only when there is an action plan to show */}
+      {effectiveActionPlan && (
+        <div className="flex border-b border-white/8 px-4">
+          <button
+            type="button"
+            onClick={() => setActiveTab('chat')}
+            className={`relative py-3 px-4 text-sm font-semibold transition-colors ${
+              activeTab === 'chat' ? 'text-white' : 'text-white/40 hover:text-white/70'
+            }`}
           >
-            {error}
-            <button onClick={() => setError(null)} className="ml-2 underline">{t.chat.close}</button>
-          </motion.div>
-        )}
+            {t.chat.tabChat}
+            {activeTab === 'chat' && (
+              <motion.div
+                layoutId="chatTabIndicator"
+                className="absolute left-0 right-0 bottom-0 h-0.5 bg-volt"
+                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('tasks')}
+            className={`relative py-3 px-4 text-sm font-semibold transition-colors ${
+              activeTab === 'tasks' ? 'text-white' : 'text-white/40 hover:text-white/70'
+            }`}
+          >
+            {t.chat.tabTasks}
+            {activeTab === 'tasks' && (
+              <motion.div
+                layoutId="chatTabIndicator"
+                className="absolute left-0 right-0 bottom-0 h-0.5 bg-volt"
+                transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              />
+            )}
+          </button>
+        </div>
+      )}
 
-        <div ref={bottomRef} />
-      </div>
+      {/* Messages / Tasks */}
+      {activeTab === 'chat' ? (
+        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+          {messages.length === 0 && typingPersonas.size === 0 && Object.keys(streamingMessages).length === 0 && (
+            <div className="flex flex-col items-center justify-center h-full gap-3 text-center">
+              <div className="flex -space-x-3">
+                {PERSONA_IDS.map((p) => (
+                  <PersonaAvatar key={p} personaId={p} size={44} className="ring-2 ring-charcoal" />
+                ))}
+              </div>
+              <p className="text-sm text-white/40">{t.chat.waiting}</p>
+            </div>
+          )}
+
+          <AnimatePresence mode="popLayout">
+            {displayItems.map((msg) => {
+              const isTyping = msg.id.startsWith('__typing_')
+              const isStreaming = msg.id.startsWith('__streaming_')
+              const replyToMsg = msg.reply_to ? messageMap.current.get(msg.reply_to) : null
+
+              return (
+                <ChatBubble
+                  key={msg.id}
+                  message={msg}
+                  replyTo={replyToMsg}
+                  onReply={!isTyping && !isStreaming ? setReplyTo : undefined}
+                  isTyping={isTyping}
+                />
+              )
+            })}
+          </AnimatePresence>
+
+          {/* Action plan card — appears after all three personas complete */}
+          {actionPlan && (
+            <ActionPlanCard data={actionPlan} />
+          )}
+
+          {error && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="text-center text-xs text-red-400 py-2"
+            >
+              {error}
+              <button onClick={() => setError(null)} className="ml-2 underline">{t.chat.close}</button>
+            </motion.div>
+          )}
+
+          <div ref={bottomRef} />
+        </div>
+      ) : (
+        <div className="flex-1 overflow-y-auto px-4 py-4">
+          {effectiveActionPlan && (
+            <TaskLanesPanel
+              key={effectiveActionPlan.roundId}
+              projectId={projectId}
+              data={effectiveActionPlan}
+            />
+          )}
+        </div>
+      )}
 
       <MessageInput
         onSend={handleSend}
