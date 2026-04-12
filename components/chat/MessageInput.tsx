@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Send, X } from 'lucide-react'
 import type { Message } from './ChatBubble'
@@ -12,6 +12,8 @@ interface MessageInputProps {
   replyTo?: Message | null
   onCancelReply?: () => void
   disabled?: boolean
+  prefillText?: string
+  onPrefillConsumed?: () => void
 }
 
 const PERSONA_COLORS: Record<string, string> = {
@@ -25,10 +27,20 @@ const PERSONA_NAMES: Record<string, string> = {
   marshall: 'Marshall',
 }
 
-export default function MessageInput({ onSend, replyTo, onCancelReply, disabled }: MessageInputProps) {
+export default function MessageInput({ onSend, replyTo, onCancelReply, disabled, prefillText, onPrefillConsumed }: MessageInputProps) {
   const [text, setText] = useState('')
   const [targetPersona, setTargetPersona] = useState<PersonaId | undefined>()
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+
+  // Prefill from external trigger (e.g. NextStepCard "report back")
+  useEffect(() => {
+    if (prefillText) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setText(prefillText)
+      onPrefillConsumed?.()
+      textareaRef.current?.focus()
+    }
+  }, [prefillText, onPrefillConsumed])
 
   const handleSend = useCallback(() => {
     if (!text.trim() || disabled) return

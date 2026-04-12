@@ -37,6 +37,15 @@ export const TEXT: Record<Lang, any> = {
       marshall: 'Marshall 的第一原则',
     },
     profile: { language: '界面语言', langZh: '中文', langEn: 'English' },
+    milestones: {
+      earned: '勋章解锁！',
+    },
+    nextStep: {
+      title: '全部完成！合伙人在等你汇报',
+      report: '向合伙人汇报进展',
+      newProject: '开启新项目',
+      share: '分享这份里程碑',
+    },
     common: { cancel: '取消', delete: '删除', deleting: '删除中...' },
     aiLang: '请用中文回复。',
   },
@@ -75,6 +84,15 @@ export const TEXT: Record<Lang, any> = {
       marshall: "Marshall's First Principles",
     },
     profile: { language: 'Language', langZh: '中文', langEn: 'English' },
+    milestones: {
+      earned: 'Badge Unlocked!',
+    },
+    nextStep: {
+      title: 'All done! Your partners are waiting',
+      report: 'Report progress to partners',
+      newProject: 'Start new project',
+      share: 'Share this milestone',
+    },
     common: { cancel: 'Cancel', delete: 'Delete', deleting: 'Deleting...' },
     aiLang: 'Please reply in English.',
   },
@@ -104,6 +122,8 @@ export interface TextMap {
   input: { placeholder: string }
   actionPlan: { title: string; subtitle: string; christal: string; jason: string; marshall: string }
   profile: { language: string; langZh: string; langEn: string }
+  milestones: { earned: string }
+  nextStep: { title: string; report: string; newProject: string; share: string }
   common: { cancel: string; delete: string; deleting: string }
   aiLang: string
 }

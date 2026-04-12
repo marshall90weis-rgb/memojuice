@@ -42,6 +42,11 @@ export default function ChatBubble({ message, replyTo, onReply, isTyping }: Chat
   const color = PERSONA_COLORS[message.role] ?? '#ffffff'
   const persona = !isUser ? PERSONAS[personaId as PersonaId] : null
 
+  // Strip ---ACTION--- protocol separator so users never see it in chat
+  const displayContent = message.content.includes('---ACTION---')
+    ? message.content.slice(0, message.content.indexOf('---ACTION---')).trimEnd()
+    : message.content
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -106,7 +111,7 @@ export default function ChatBubble({ message, replyTo, onReply, isTyping }: Chat
             </div>
           ) : (
             <p className="whitespace-pre-wrap break-words">
-              {message.content}
+              {displayContent}
               {message.id.startsWith('__streaming_') && (
                 <motion.span
                   className="inline-block w-0.5 h-[1em] ml-0.5 align-text-bottom rounded-sm"

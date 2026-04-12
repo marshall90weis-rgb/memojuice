@@ -37,6 +37,7 @@ export default function ChatPage() {
   const [error, setError] = useState<string | null>(null)
   const [actionPlan, setActionPlan] = useState<ActionPlanData | null>(null)
   const [activeTab, setActiveTab] = useState<'chat' | 'tasks'>('chat')
+  const [prefillText, setPrefillText] = useState('')
   const [paywallState, setPaywallState] = useState<{ open: boolean; used: number; limit: number }>({
     open: false,
     used: 0,
@@ -406,6 +407,10 @@ export default function ChatPage() {
               key={effectiveActionPlan.roundId}
               projectId={projectId}
               data={effectiveActionPlan}
+              onReportBack={() => {
+                setPrefillText('我完成了这一轮的任务，这是我的进展：')
+                setActiveTab('chat')
+              }}
             />
           )}
         </div>
@@ -416,6 +421,8 @@ export default function ChatPage() {
         replyTo={replyTo}
         onCancelReply={() => setReplyTo(null)}
         disabled={isSending}
+        prefillText={prefillText}
+        onPrefillConsumed={() => setPrefillText('')}
       />
 
       <PaywallModal
