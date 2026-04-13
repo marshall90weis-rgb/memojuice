@@ -6,6 +6,7 @@ import { Plus, MessageSquare, ChevronRight, LogIn } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import BottomNav from '@/components/ui/BottomNav'
+import WelcomeModal from '@/components/ui/WelcomeModal'
 import PersonaAvatar from '@/components/chat/PersonaAvatar'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { createBrowserClient } from '@supabase/ssr'
@@ -229,6 +230,7 @@ export default function ProjectsPage() {
       </main>
 
       <BottomNav />
+      <WelcomeModal />
     </div>
   )
 }

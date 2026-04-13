@@ -1,10 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server'
 import OpenAI from 'openai'
+import { Ratelimit } from '@upstash/ratelimit'
+import { Redis } from '@upstash/redis'
 import { PERSONAS } from '@/lib/personas'
 import type { PersonaId } from '@/lib/personas'
 import { createProject, addMessage, touchProject, getMessage, getRecentMessages } from '@/lib/chat'
 import { getUser, isProSubscriber, getAnalysisCount, incrementAnalysisCount } from '@/lib/supabase-auth'
 import { FREE_TIER_LIMIT } from '@/lib/stripe'
+
+// ---------------------------------------------------------------------------
+// Rate limiter — 20 requests / session / day (prevents API abuse)
+// ---------------------------------------------------------------------------
+let ratelimit: Ratelimit | null = null
+if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
+  ratelimit = new Ratelimit({
+    redis: Redis.fromEnv(),
+    limiter: Ratelimit.slidingWindow(20, '1 d'),
+    prefix: 'memojuice:rl:chat',
+  })
+}
 
 const PERSONA_IDS: PersonaId[] = ['christal', 'jason', 'marshall']
 
@@ -125,9 +139,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Service unavailable' }, { status: 503 })
   }
 
+  // ── Rate limiting ──────────────────────────────────────────────────────────
+  const sessionId = getSessionId(req)
+  if (ratelimit) {
+    const { success } = await ratelimit.limit(sessionId)
+    if (!success) {
+      return NextResponse.json({ error: 'Rate limit exceeded, please try again later' }, { status: 429 })
+    }
+  }
+
   // ── Paywall check ──────────────────────────────────────────────────────────
   const user = await getUser()
-  const sessionId = getSessionId(req)
   const [analysisCount, isPro] = await Promise.all([
     getAnalysisCount(user?.id, user ? null : sessionId),
     user ? isProSubscriber(user.id) : Promise.resolve(false),

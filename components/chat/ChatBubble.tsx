@@ -68,7 +68,7 @@ export default function ChatBubble({ message, replyTo, onReply, isTyping }: Chat
               {name}
             </span>
             {persona && (
-              <span className="text-xs text-white/30">{persona.tagline}</span>
+              <span className="text-xs text-white/30">{t.personaTagline[persona.id]}</span>
             )}
           </div>
         )}

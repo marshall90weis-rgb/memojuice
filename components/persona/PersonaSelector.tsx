@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion'
 import type { PersonaConfig } from '@/lib/personas'
+import { useLanguage } from '@/contexts/LanguageContext'
 
 interface PersonaSelectorProps {
   personas: PersonaConfig[]
@@ -10,6 +11,7 @@ interface PersonaSelectorProps {
 }
 
 export default function PersonaSelector({ personas, selected, onChange }: PersonaSelectorProps) {
+  const { t } = useLanguage()
   return (
     <div className="flex gap-3">
       {personas.map((persona) => {
@@ -35,7 +37,7 @@ export default function PersonaSelector({ personas, selected, onChange }: Person
                 {persona.name}
               </p>
               <p className={`text-label leading-tight mt-0.5 text-center ${isActive ? 'opacity-70' : 'text-white/25'}`}>
-                {persona.tagline}
+                {t.personaTagline[persona.id as keyof typeof t.personaTagline] ?? persona.tagline}
               </p>
             </div>
             {isActive && (

@@ -16,6 +16,7 @@ import type { ActionPlanData } from '@/components/chat/ActionPlanCard'
 import type { Message } from '@/components/chat/ChatBubble'
 import type { PersonaId } from '@/lib/personas'
 import { useLanguage } from '@/contexts/LanguageContext'
+import { createBrowserClient } from '@supabase/ssr'
 
 const PERSONA_IDS = ['christal', 'jason', 'marshall'] as const
 
@@ -43,10 +44,21 @@ export default function ChatPage() {
     used: 0,
     limit: 3,
   })
+  const [isLoggedIn, setIsLoggedIn] = useState(false)
 
   const bottomRef = useRef<HTMLDivElement>(null)
   const messageMap = useRef<Map<string, Message>>(new Map())
   const abortRef = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    const supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    )
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) setIsLoggedIn(true)
+    })
+  }, [])
 
   // Load messages on mount
   useEffect(() => {
@@ -430,7 +442,7 @@ export default function ChatPage() {
         onClose={() => setPaywallState((s) => ({ ...s, open: false }))}
         used={paywallState.used}
         limit={paywallState.limit}
-        isLoggedIn={false}
+        isLoggedIn={isLoggedIn}
       />
     </div>
   )

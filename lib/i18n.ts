@@ -148,6 +148,21 @@ export const TEXT: Record<Lang, any> = {
       subscribe: '订阅',
       noThanks: '不了，谢谢',
     },
+    welcome: {
+      title: '欢迎来到 MemoJuice',
+      step1title: '分享你的想法',
+      step1desc: '用文字描述你的副业创意或创业方向',
+      step2title: '三位 AI 合伙人讨论',
+      step2desc: 'Christal、Jason、Marshall 从不同角度帮你分析',
+      step3title: '获得行动计划',
+      step3desc: '勾选任务、跟踪进展、解锁里程碑',
+      cta: '开始第一个想法',
+    },
+    personaTagline: {
+      christal: '15分钟行动计划',
+      jason: '市场数据+ROI预测',
+      marshall: '拆解假设·第一原则',
+    },
     aiLang: '请用中文回复。',
   },
   en: {
@@ -296,6 +311,21 @@ export const TEXT: Record<Lang, any> = {
       subscribe: 'Subscribe',
       noThanks: 'No thanks',
     },
+    welcome: {
+      title: 'Welcome to MemoJuice',
+      step1title: 'Share your idea',
+      step1desc: 'Describe your side-hustle or startup direction',
+      step2title: '3 AI partners discuss',
+      step2desc: 'Christal, Jason & Marshall analyze from different angles',
+      step3title: 'Get an action plan',
+      step3desc: 'Check off tasks, track progress, unlock milestones',
+      cta: 'Start your first idea',
+    },
+    personaTagline: {
+      christal: '15-min action plans',
+      jason: 'Market data + ROI',
+      marshall: 'First principles',
+    },
     aiLang: 'Please reply in English.',
   },
 }
@@ -362,5 +392,11 @@ export interface TextMap {
     received: string; willNotify: string; getReport: string; leaveEmail: string
     submitting: string; subscribe: string; noThanks: string
   }
+  welcome: {
+    title: string; step1title: string; step1desc: string
+    step2title: string; step2desc: string
+    step3title: string; step3desc: string; cta: string
+  }
+  personaTagline: { christal: string; jason: string; marshall: string }
   aiLang: string
 }
