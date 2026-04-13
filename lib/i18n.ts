@@ -27,6 +27,8 @@ export const TEXT: Record<Lang, any> = {
       tabTasks: '任务',
       tasksEmpty: '合伙人还没给出行动建议',
       tasksProgress: (done: number, total: number) => `${done} / ${total} 已完成`,
+      sendError: '发送失败',
+      replyOnly: '仅回复',
     },
     input: { placeholder: '输入你的想法或问题...' },
     actionPlan: {
@@ -36,7 +38,18 @@ export const TEXT: Record<Lang, any> = {
       jason: 'Jason 的市场行动',
       marshall: 'Marshall 的第一原则',
     },
-    profile: { language: '界面语言', langZh: '中文', langEn: 'English' },
+    profile: {
+      language: '界面语言',
+      langZh: '中文',
+      langEn: 'English',
+      proMember: 'Pro 会员',
+      freeTier: '免费版',
+      upgradePro: '升级 Pro →',
+      monthlyUsage: '本月分析次数',
+      manageSubscription: '管理订阅',
+      loginPrompt: '登录',
+      syncDevices: '以同步跨设备数据',
+    },
     milestones: {
       earned: '勋章解锁！',
     },
@@ -45,8 +58,96 @@ export const TEXT: Record<Lang, any> = {
       report: '向合伙人汇报进展',
       newProject: '开启新项目',
       share: '分享这份里程碑',
+      reportPrefill: '我完成了这一轮的任务，这是我的进展：',
     },
-    common: { cancel: '取消', delete: '删除', deleting: '删除中...' },
+    common: {
+      cancel: '取消',
+      delete: '删除',
+      deleting: '删除中...',
+      login: '登录',
+      you: '你',
+    },
+    record: {
+      shareIdea: '分享你的想法',
+      creating: '正在创建群聊...',
+      partnersAnalyze: '三位合伙人同时分析',
+      enterGroup: '提交后进入专属讨论群',
+      yourIdea: '你的想法',
+      placeholder: '描述你的副业想法、创业方向，或者任何你想探讨的问题...',
+      chars: '字',
+      startDiscussion: '开启群聊讨论',
+      creatingGroup: '合伙人群正在创建...',
+      partnersWillAnalyze: '三位合伙人即将为你分析这个想法',
+      submitError: '提交失败',
+      createError: '创建群聊失败，请重试',
+      submitRetry: '提交失败，请重试',
+    },
+    auth: {
+      tagline: '你的 AI 创业合伙人',
+      login: '登录',
+      signup: '注册',
+      email: '邮箱',
+      password: '密码',
+      processing: '处理中...',
+      createAccount: '创建账号',
+      or: '或',
+      continueGoogle: '使用 Google 继续',
+      termsNotice: '继续即表示同意服务条款和隐私政策',
+      signupSuccess: '注册成功！请检查邮箱完成验证，然后登录。',
+      genericError: '操作失败，请重试',
+    },
+    pricing: {
+      title: '简单透明的定价',
+      subtitle: '从免费开始，随时升级',
+      perMonth: '/月',
+      getStarted: '开始使用',
+      recommended: '推荐',
+      upgradeNow: '立即升级 Pro',
+      faq: '有问题？发邮件至',
+      freeFeatures: [
+        '每月 3 次 AI 创业分析',
+        '三位 AI 合伙人基础对话',
+        '分析历史（本设备）',
+      ],
+      proFeatures: [
+        '无限次 AI 创业分析',
+        '三位 AI 合伙人完整深度对话',
+        '云端历史记录，跨设备同步',
+        '可分享分析报告链接',
+        '优先响应速度',
+      ],
+    },
+    share: {
+      ariaLabel: '分享分析链接',
+      copied: '链接已复制',
+      ctaQuestion: '想分析你的创业想法？',
+      tryFree: '免费试用',
+      analysisTitle: '创业想法分析',
+      analysisBy: '由 Christal · Jason · Marshall 共同分析',
+      analyzeYours: '分析你自己的创业想法',
+      freeStart: '免费开始，每月 3 次分析',
+    },
+    paywall: {
+      title: '已用完本月免费次数',
+      subtitle: (used: number, limit: number) => `已使用 ${used}/${limit} 次 · 升级 Pro，无限次分析你的创业想法`,
+      proFeatures: [
+        '无限次 AI 创业分析',
+        '三位 AI 合伙人完整深度对话',
+        '历史分析记录 + 可分享链接',
+      ],
+      upgrading: '跳转中...',
+      upgradeBtn: '升级 Pro — $9/月',
+      loginSignup: '登录 / 注册',
+    },
+    emailCapture: {
+      received: '已收到！',
+      willNotify: '我们会第一时间通知你',
+      getReport: '获取创业分析报告',
+      leaveEmail: '留下邮箱，我们会发送每周精选创业洞察',
+      submitting: '提交中...',
+      subscribe: '订阅',
+      noThanks: '不了，谢谢',
+    },
     aiLang: '请用中文回复。',
   },
   en: {
@@ -74,6 +175,8 @@ export const TEXT: Record<Lang, any> = {
       tabTasks: 'Tasks',
       tasksEmpty: 'No action plan yet from your partners',
       tasksProgress: (done: number, total: number) => `${done} / ${total} done`,
+      sendError: 'Send failed',
+      replyOnly: 'Reply to',
     },
     input: { placeholder: 'Type your idea or question...' },
     actionPlan: {
@@ -83,7 +186,18 @@ export const TEXT: Record<Lang, any> = {
       jason: "Jason's Market Actions",
       marshall: "Marshall's First Principles",
     },
-    profile: { language: 'Language', langZh: '中文', langEn: 'English' },
+    profile: {
+      language: 'Language',
+      langZh: '中文',
+      langEn: 'English',
+      proMember: 'Pro Member',
+      freeTier: 'Free Tier',
+      upgradePro: 'Upgrade Pro →',
+      monthlyUsage: 'Monthly analyses',
+      manageSubscription: 'Manage subscription',
+      loginPrompt: 'Log in',
+      syncDevices: 'to sync data across devices',
+    },
     milestones: {
       earned: 'Badge Unlocked!',
     },
@@ -92,8 +206,96 @@ export const TEXT: Record<Lang, any> = {
       report: 'Report progress to partners',
       newProject: 'Start new project',
       share: 'Share this milestone',
+      reportPrefill: "I've completed this round of tasks. Here's my progress: ",
     },
-    common: { cancel: 'Cancel', delete: 'Delete', deleting: 'Deleting...' },
+    common: {
+      cancel: 'Cancel',
+      delete: 'Delete',
+      deleting: 'Deleting...',
+      login: 'Log in',
+      you: 'You',
+    },
+    record: {
+      shareIdea: 'Share your idea',
+      creating: 'Creating group chat...',
+      partnersAnalyze: 'All three partners analyze together',
+      enterGroup: 'Enter your discussion group after submitting',
+      yourIdea: 'Your idea',
+      placeholder: 'Describe your side-hustle idea, business direction, or any question you want to explore...',
+      chars: 'chars',
+      startDiscussion: 'Start group discussion',
+      creatingGroup: 'Creating your partner group...',
+      partnersWillAnalyze: 'Three partners are about to analyze your idea',
+      submitError: 'Submit failed',
+      createError: 'Failed to create group, please retry',
+      submitRetry: 'Submit failed, please retry',
+    },
+    auth: {
+      tagline: 'Your AI startup partners',
+      login: 'Log in',
+      signup: 'Sign up',
+      email: 'Email',
+      password: 'Password',
+      processing: 'Processing...',
+      createAccount: 'Create account',
+      or: 'or',
+      continueGoogle: 'Continue with Google',
+      termsNotice: 'By continuing, you agree to our Terms of Service and Privacy Policy',
+      signupSuccess: 'Sign up successful! Please check your email to verify, then log in.',
+      genericError: 'Something went wrong, please retry',
+    },
+    pricing: {
+      title: 'Simple, transparent pricing',
+      subtitle: 'Start free, upgrade anytime',
+      perMonth: '/mo',
+      getStarted: 'Get started',
+      recommended: 'Recommended',
+      upgradeNow: 'Upgrade to Pro',
+      faq: 'Questions? Email us at',
+      freeFeatures: [
+        '3 AI startup analyses per month',
+        'Basic conversations with 3 AI partners',
+        'Analysis history (this device)',
+      ],
+      proFeatures: [
+        'Unlimited AI startup analyses',
+        'Full in-depth conversations with 3 AI partners',
+        'Cloud history, sync across devices',
+        'Shareable analysis report links',
+        'Priority response speed',
+      ],
+    },
+    share: {
+      ariaLabel: 'Share analysis link',
+      copied: 'Link copied',
+      ctaQuestion: 'Want to analyze your startup idea?',
+      tryFree: 'Try free',
+      analysisTitle: 'Startup Idea Analysis',
+      analysisBy: 'Analyzed by Christal · Jason · Marshall',
+      analyzeYours: 'Analyze your own startup idea',
+      freeStart: 'Free to start, 3 analyses per month',
+    },
+    paywall: {
+      title: 'Free analyses used up',
+      subtitle: (used: number, limit: number) => `Used ${used}/${limit} · Upgrade to Pro for unlimited analyses`,
+      proFeatures: [
+        'Unlimited AI startup analyses',
+        'Full in-depth conversations with 3 AI partners',
+        'Analysis history + shareable links',
+      ],
+      upgrading: 'Redirecting...',
+      upgradeBtn: 'Upgrade Pro — $9/mo',
+      loginSignup: 'Log in / Sign up',
+    },
+    emailCapture: {
+      received: 'Got it!',
+      willNotify: "We'll notify you right away",
+      getReport: 'Get startup analysis reports',
+      leaveEmail: 'Leave your email for weekly curated startup insights',
+      submitting: 'Submitting...',
+      subscribe: 'Subscribe',
+      noThanks: 'No thanks',
+    },
     aiLang: 'Please reply in English.',
   },
 }
@@ -118,12 +320,47 @@ export interface TextMap {
     tabTasks: string
     tasksEmpty: string
     tasksProgress: (done: number, total: number) => string
+    sendError: string
+    replyOnly: string
   }
   input: { placeholder: string }
   actionPlan: { title: string; subtitle: string; christal: string; jason: string; marshall: string }
-  profile: { language: string; langZh: string; langEn: string }
+  profile: {
+    language: string; langZh: string; langEn: string
+    proMember: string; freeTier: string; upgradePro: string
+    monthlyUsage: string; manageSubscription: string
+    loginPrompt: string; syncDevices: string
+  }
   milestones: { earned: string }
-  nextStep: { title: string; report: string; newProject: string; share: string }
-  common: { cancel: string; delete: string; deleting: string }
+  nextStep: { title: string; report: string; newProject: string; share: string; reportPrefill: string }
+  common: { cancel: string; delete: string; deleting: string; login: string; you: string }
+  record: {
+    shareIdea: string; creating: string; partnersAnalyze: string; enterGroup: string
+    yourIdea: string; placeholder: string; chars: string; startDiscussion: string
+    creatingGroup: string; partnersWillAnalyze: string
+    submitError: string; createError: string; submitRetry: string
+  }
+  auth: {
+    tagline: string; login: string; signup: string; email: string; password: string
+    processing: string; createAccount: string; or: string; continueGoogle: string
+    termsNotice: string; signupSuccess: string; genericError: string
+  }
+  pricing: {
+    title: string; subtitle: string; perMonth: string; getStarted: string
+    recommended: string; upgradeNow: string; faq: string
+    freeFeatures: string[]; proFeatures: string[]
+  }
+  share: {
+    ariaLabel: string; copied: string; ctaQuestion: string; tryFree: string
+    analysisTitle: string; analysisBy: string; analyzeYours: string; freeStart: string
+  }
+  paywall: {
+    title: string; subtitle: (used: number, limit: number) => string
+    proFeatures: string[]; upgrading: string; upgradeBtn: string; loginSignup: string
+  }
+  emailCapture: {
+    received: string; willNotify: string; getReport: string; leaveEmail: string
+    submitting: string; subscribe: string; noThanks: string
+  }
   aiLang: string
 }

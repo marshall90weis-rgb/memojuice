@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Zap, Check } from 'lucide-react'
 import { useRouter } from 'next/navigation'
+import { useLanguage } from '@/contexts/LanguageContext'
 
 interface PaywallModalProps {
   isOpen: boolean
@@ -13,15 +14,10 @@ interface PaywallModalProps {
   isLoggedIn: boolean
 }
 
-const PRO_FEATURES = [
-  '无限次 AI 创业分析',
-  '三位 AI 合伙人完整深度对话',
-  '历史分析记录 + 可分享链接',
-]
-
 export default function PaywallModal({ isOpen, onClose, used, limit, isLoggedIn }: PaywallModalProps) {
   const [loading, setLoading] = useState(false)
   const router = useRouter()
+  const { t } = useLanguage()
 
   async function handleUpgrade() {
     setLoading(true)
@@ -76,21 +72,21 @@ export default function PaywallModal({ isOpen, onClose, used, limit, isLoggedIn 
             </div>
 
             <h2 className="text-lg font-extrabold text-white mb-1">
-              已用完本月免费次数
+              {t.paywall.title}
             </h2>
             <p className="text-sm text-white/50 mb-5">
-              已使用 {used}/{limit} 次 · 升级 Pro，无限次分析你的创业想法
+              {t.paywall.subtitle(used, limit)}
             </p>
 
             {/* Price */}
             <div className="flex items-baseline gap-1 mb-5">
               <span className="text-3xl font-extrabold text-white">$9</span>
-              <span className="text-sm text-white/40">/月</span>
+              <span className="text-sm text-white/40">{t.pricing.perMonth}</span>
             </div>
 
             {/* Features */}
             <ul className="space-y-2.5 mb-6">
-              {PRO_FEATURES.map((f) => (
+              {(t.paywall.proFeatures as string[]).map((f: string) => (
                 <li key={f} className="flex items-center gap-2.5">
                   <div className="w-4 h-4 rounded-full bg-volt/20 flex items-center justify-center flex-shrink-0">
                     <Check size={10} className="text-volt" strokeWidth={3} />
@@ -107,7 +103,7 @@ export default function PaywallModal({ isOpen, onClose, used, limit, isLoggedIn 
                 disabled={loading}
                 className="w-full py-3 rounded-pill bg-volt text-charcoal font-bold text-sm hover:bg-volt/90 active:scale-[0.98] transition-all disabled:opacity-50"
               >
-                {loading ? '跳转中...' : '升级 Pro — $9/月'}
+                {loading ? t.paywall.upgrading : t.paywall.upgradeBtn}
               </button>
 
               {!isLoggedIn && (
@@ -115,7 +111,7 @@ export default function PaywallModal({ isOpen, onClose, used, limit, isLoggedIn 
                   onClick={() => router.push('/auth/login')}
                   className="w-full py-3 rounded-pill bg-white/5 border border-white/10 text-white/70 font-semibold text-sm hover:bg-white/10 active:scale-[0.98] transition-all"
                 >
-                  登录 / 注册
+                  {t.paywall.loginSignup}
                 </button>
               )}
             </div>

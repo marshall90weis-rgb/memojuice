@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X, Mail } from 'lucide-react'
+import { useLanguage } from '@/contexts/LanguageContext'
 
 const STORAGE_KEY = 'mj_email_captured'
 const DELAY_MS = 3000
@@ -12,6 +13,7 @@ export default function EmailCaptureModal() {
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
+  const { t } = useLanguage()
 
   useEffect(() => {
     // Don't show if already captured or dismissed
@@ -85,16 +87,16 @@ export default function EmailCaptureModal() {
                 animate={{ opacity: 1, scale: 1 }}
                 className="text-center py-2"
               >
-                <p className="text-base font-bold text-white mb-1">已收到！</p>
-                <p className="text-sm text-white/50">我们会第一时间通知你</p>
+                <p className="text-base font-bold text-white mb-1">{t.emailCapture.received}</p>
+                <p className="text-sm text-white/50">{t.emailCapture.willNotify}</p>
               </motion.div>
             ) : (
               <>
                 <h3 className="text-base font-extrabold text-white mb-1">
-                  获取创业分析报告
+                  {t.emailCapture.getReport}
                 </h3>
                 <p className="text-sm text-white/50 mb-4">
-                  留下邮箱，我们会发送每周精选创业洞察
+                  {t.emailCapture.leaveEmail}
                 </p>
 
                 <form onSubmit={handleSubmit} className="space-y-3">
@@ -111,7 +113,7 @@ export default function EmailCaptureModal() {
                     disabled={loading}
                     className="w-full py-2.5 rounded-pill bg-volt text-charcoal font-bold text-sm hover:bg-volt/90 active:scale-[0.98] transition-all disabled:opacity-50"
                   >
-                    {loading ? '提交中...' : '订阅'}
+                    {loading ? t.emailCapture.submitting : t.emailCapture.subscribe}
                   </button>
                 </form>
 
@@ -119,7 +121,7 @@ export default function EmailCaptureModal() {
                   onClick={dismiss}
                   className="w-full mt-2 text-xs text-white/25 hover:text-white/40 transition-colors py-1"
                 >
-                  不了，谢谢
+                  {t.emailCapture.noThanks}
                 </button>
               </>
             )}

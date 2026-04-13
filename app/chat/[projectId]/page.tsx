@@ -124,7 +124,7 @@ export default function ChatPage() {
           setMessages((prev) => prev.filter((m) => m.id !== tempId))
           return
         }
-        setError(data.error ?? '发送失败')
+        setError(data.error ?? t.chat.sendError)
         setMessages((prev) => prev.filter((m) => m.id !== tempId))
         return
       }
@@ -238,7 +238,7 @@ export default function ChatPage() {
       setStreamingMessages({})
       setIsSending(false)
     }
-  }, [isSending, projectId, replyTo, router, lang, t.chat.networkError])
+  }, [isSending, projectId, replyTo, router, lang, t.chat.networkError, t.chat.sendError])
 
   // Rebuild ActionPlanData from loaded messages as a fallback (survives page reload).
   // The full persona message content stored in DB still contains the ---ACTION--- separator,
@@ -408,7 +408,7 @@ export default function ChatPage() {
               projectId={projectId}
               data={effectiveActionPlan}
               onReportBack={() => {
-                setPrefillText('我完成了这一轮的任务，这是我的进展：')
+                setPrefillText(t.nextStep.reportPrefill)
                 setActiveTab('chat')
               }}
             />

@@ -10,6 +10,7 @@ import PersonaAvatar from '@/components/chat/PersonaAvatar'
 import BottomNav from '@/components/ui/BottomNav'
 import { getAllPersonas, getPersona } from '@/lib/personas'
 import type { PersonaId } from '@/lib/personas'
+import { useLanguage } from '@/contexts/LanguageContext'
 
 type Stage = 'text' | 'sending'
 
@@ -25,6 +26,7 @@ function RecordContent() {
   const [selectedPersona, setSelectedPersona] = useState<PersonaId>(initialPersona)
   const [memoText, setMemoText] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const { lang, t } = useLanguage()
 
   const personas = getAllPersonas()
   const activePersona = getPersona(selectedPersona)
@@ -40,16 +42,16 @@ function RecordContent() {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: memoText.trim() }),
+        body: JSON.stringify({ message: memoText.trim(), lang }),
       })
 
       if (!res.ok) {
         const text = await res.text().catch(() => '')
-        let msg = '提交失败'
+        let msg = t.record.submitError
         try { msg = (JSON.parse(text) as { error?: string }).error ?? msg } catch { /* ignore */ }
         throw new Error(msg)
       }
-      if (!res.body) throw new Error('提交失败')
+      if (!res.body) throw new Error(t.record.submitError)
 
       // Read the full SSE stream — wait for 'done' so all AI replies are saved
       const reader = res.body.getReader()
@@ -85,13 +87,13 @@ function RecordContent() {
       if (targetProjectId) {
         router.push(`/chat/${targetProjectId}`)
       } else {
-        throw new Error('创建群聊失败，请重试')
+        throw new Error(t.record.createError)
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : '提交失败，请重试')
+      setError(err instanceof Error ? err.message : t.record.submitRetry)
       setStage('text')
     }
-  }, [memoText, stage, router])
+  }, [memoText, stage, router, lang, t.record.submitError, t.record.createError, t.record.submitRetry])
 
   return (
     <div className="min-h-screen bg-charcoal">
@@ -102,7 +104,7 @@ function RecordContent() {
         </Link>
 
         <h1 className="text-sm font-bold text-white/60 uppercase tracking-widest">
-          {stage === 'sending' ? '正在创建群聊...' : '分享你的想法'}
+          {stage === 'sending' ? t.record.creating : t.record.shareIdea}
         </h1>
 
         <div className="w-10" />
@@ -127,23 +129,23 @@ function RecordContent() {
                   ))}
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-white">三位合伙人同时分析</p>
-                  <p className="text-xs text-white/40">提交后进入专属讨论群</p>
+                  <p className="text-sm font-semibold text-white">{t.record.partnersAnalyze}</p>
+                  <p className="text-xs text-white/40">{t.record.enterGroup}</p>
                 </div>
               </div>
 
               {/* Text Input */}
               <div className="space-y-2">
-                <p className="text-label uppercase tracking-widest text-white/40">你的想法</p>
+                <p className="text-label uppercase tracking-widest text-white/40">{t.record.yourIdea}</p>
                 <textarea
                   value={memoText}
                   onChange={(e) => setMemoText(e.target.value)}
-                  placeholder="描述你的副业想法、创业方向，或者任何你想探讨的问题..."
+                  placeholder={t.record.placeholder}
                   rows={6}
                   className="input-keep resize-none text-sm leading-relaxed"
                   autoFocus
                 />
-                <p className="text-xs text-white/25 text-right">{memoText.length} 字</p>
+                <p className="text-xs text-white/25 text-right">{memoText.length} {t.record.chars}</p>
               </div>
 
               {error && (
@@ -163,7 +165,7 @@ function RecordContent() {
                 className="w-full btn-primary py-4 text-base disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Send size={18} />
-                开启群聊讨论
+                {t.record.startDiscussion}
               </button>
             </motion.div>
           )}
@@ -189,8 +191,8 @@ function RecordContent() {
                 ))}
               </div>
               <div className="text-center space-y-2">
-                <p className="font-bold text-white text-lg">合伙人群正在创建...</p>
-                <p className="text-sm text-white/40">三位合伙人即将为你分析这个想法</p>
+                <p className="font-bold text-white text-lg">{t.record.creatingGroup}</p>
+                <p className="text-sm text-white/40">{t.record.partnersWillAnalyze}</p>
               </div>
             </motion.div>
           )}

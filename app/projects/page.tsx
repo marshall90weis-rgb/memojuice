@@ -111,7 +111,7 @@ export default function ProjectsPage() {
             <Link href="/auth/login">
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-pill bg-white/8 border border-white/10 hover:bg-white/12 transition-colors">
                 <LogIn size={13} className="text-white/50" />
-                <span className="text-xs font-semibold text-white/60">登录</span>
+                <span className="text-xs font-semibold text-white/60">{t.common.login}</span>
               </div>
             </Link>
           )}

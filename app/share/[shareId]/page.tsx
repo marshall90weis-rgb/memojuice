@@ -1,7 +1,9 @@
 import { notFound } from 'next/navigation'
+import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { getSharedAnalysis } from '@/lib/supabase-auth'
 import { Zap, ArrowRight } from 'lucide-react'
+import { TEXT, type Lang } from '@/lib/i18n'
 
 const PERSONA_COLORS: Record<string, string> = {
   christal: '#A78BFA',
@@ -33,6 +35,9 @@ export default async function SharePage({ params }: Props) {
   if (!result) notFound()
 
   const { messages } = result
+  const cookieStore = await cookies()
+  const lang = (cookieStore.get('mj_lang')?.value ?? 'zh') as Lang
+  const t = TEXT[lang]
 
   return (
     <div className="min-h-screen bg-charcoal">
@@ -41,13 +46,13 @@ export default async function SharePage({ params }: Props) {
         <div className="max-w-lg mx-auto flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Zap size={14} className="text-volt" fill="currentColor" />
-            <span className="text-sm text-white/70">想分析你的创业想法？</span>
+            <span className="text-sm text-white/70">{t.share.ctaQuestion}</span>
           </div>
           <Link
             href="/"
             className="flex items-center gap-1 text-sm font-bold text-volt hover:text-volt/80 transition-colors"
           >
-            免费试用
+            {t.share.tryFree}
             <ArrowRight size={14} />
           </Link>
         </div>
@@ -64,8 +69,8 @@ export default async function SharePage({ params }: Props) {
           </span>
         </div>
 
-        <h1 className="text-xl font-extrabold text-white mb-2">创业想法分析</h1>
-        <p className="text-sm text-white/40 mb-8">由 Christal · Jason · Marshall 共同分析</p>
+        <h1 className="text-xl font-extrabold text-white mb-2">{t.share.analysisTitle}</h1>
+        <p className="text-sm text-white/40 mb-8">{t.share.analysisBy}</p>
 
         {/* Messages */}
         <div className="space-y-4">
@@ -104,14 +109,14 @@ export default async function SharePage({ params }: Props) {
 
         {/* Bottom CTA */}
         <div className="mt-10 rounded-card bg-volt/10 border border-volt/25 p-5 text-center">
-          <p className="text-sm font-bold text-white mb-1">分析你自己的创业想法</p>
-          <p className="text-xs text-white/50 mb-4">免费开始，每月 3 次分析</p>
+          <p className="text-sm font-bold text-white mb-1">{t.share.analyzeYours}</p>
+          <p className="text-xs text-white/50 mb-4">{t.share.freeStart}</p>
           <Link
             href="/"
             className="inline-flex items-center gap-2 px-6 py-2.5 rounded-pill bg-volt text-charcoal font-bold text-sm hover:bg-volt/90 transition-colors"
           >
             <Zap size={14} fill="currentColor" />
-            免费试用
+            {t.share.tryFree}
           </Link>
         </div>
       </div>

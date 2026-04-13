@@ -5,6 +5,7 @@ import { CornerUpLeft } from 'lucide-react'
 import PersonaAvatar from './PersonaAvatar'
 import { PERSONAS } from '@/lib/personas'
 import type { PersonaId } from '@/lib/personas'
+import { useLanguage } from '@/contexts/LanguageContext'
 
 export interface Message {
   id: string
@@ -25,7 +26,6 @@ const PERSONA_NAMES: Record<string, string> = {
   christal: 'Christal',
   jason: 'Jason',
   marshall: 'Marshall',
-  user: '你',
 }
 
 const PERSONA_COLORS: Record<string, string> = {
@@ -36,9 +36,10 @@ const PERSONA_COLORS: Record<string, string> = {
 }
 
 export default function ChatBubble({ message, replyTo, onReply, isTyping }: ChatBubbleProps) {
+  const { t } = useLanguage()
   const isUser = message.role === 'user'
   const personaId = isUser ? 'user' : message.role as PersonaId
-  const name = PERSONA_NAMES[message.role] ?? message.role
+  const name = isUser ? t.common.you : (PERSONA_NAMES[message.role] ?? message.role)
   const color = PERSONA_COLORS[message.role] ?? '#ffffff'
   const persona = !isUser ? PERSONAS[personaId as PersonaId] : null
 
@@ -81,7 +82,7 @@ export default function ChatBubble({ message, replyTo, onReply, isTyping }: Chat
             style={{ borderColor: PERSONA_COLORS[replyTo.role] ?? '#ffffff40' }}
           >
             <span className="font-medium" style={{ color: PERSONA_COLORS[replyTo.role] }}>
-              {PERSONA_NAMES[replyTo.role]}
+              {replyTo.role === 'user' ? t.common.you : (PERSONA_NAMES[replyTo.role] ?? replyTo.role)}
             </span>
             <span className="ml-1 line-clamp-1">
               {replyTo.content.slice(0, 60)}{replyTo.content.length > 60 ? '...' : ''}
@@ -131,7 +132,7 @@ export default function ChatBubble({ message, replyTo, onReply, isTyping }: Chat
             className="flex items-center gap-1 px-2 py-0.5 text-xs text-white/30 hover:text-white/70 transition-colors opacity-0 group-hover:opacity-100"
           >
             <CornerUpLeft size={11} />
-            引用回复
+            {t.chat.replyBtn}
           </button>
         )}
       </div>

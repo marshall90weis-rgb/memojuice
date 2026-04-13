@@ -1,6 +1,7 @@
 'use client'
 
 import type { PersonaId } from '@/lib/personas'
+import { useLanguage } from '@/contexts/LanguageContext'
 
 // Humanized SVG avatars for each AI partner
 // Designed to feel like real WeChat contact avatars
@@ -38,15 +39,17 @@ const AVATAR_CONFIGS = {
     face: '#F5F3FF',
     hair: '#2D1B4E',
     accent: '#CEFA05',
-    label: '你',
+    label: '',
   },
 }
 
 export default function PersonaAvatar({ personaId, size = 36, className = '' }: PersonaAvatarProps) {
   const cfg = AVATAR_CONFIGS[personaId]
   const r = size / 2
+  const { lang } = useLanguage()
 
   if (personaId === 'user') {
+    const userLabel = lang === 'en' ? 'U' : '你'
     return (
       <div
         className={`flex-shrink-0 rounded-full flex items-center justify-center font-bold text-charcoal ${className}`}
@@ -57,7 +60,7 @@ export default function PersonaAvatar({ personaId, size = 36, className = '' }: 
           fontSize: size * 0.32,
         }}
       >
-        你
+        {userLabel}
       </div>
     )
   }

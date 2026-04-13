@@ -90,7 +90,7 @@ export default function ProfilePage() {
                 <Zap size={16} className="text-white/40" />
               )}
               <span className="text-sm font-bold text-white">
-                {isPro ? 'Pro 会员' : '免费版'}
+                {isPro ? t.profile.proMember : t.profile.freeTier}
               </span>
               {isPro && (
                 <span className="px-2 py-0.5 rounded-full bg-volt/20 text-volt text-xs font-bold">PRO</span>
@@ -101,7 +101,7 @@ export default function ProfilePage() {
                 href="/pricing"
                 className="text-xs font-bold text-volt hover:text-volt/80 transition-colors"
               >
-                升级 Pro →
+                {t.profile.upgradePro}
               </Link>
             )}
           </div>
@@ -109,7 +109,7 @@ export default function ProfilePage() {
           {!isPro && usageCount !== null && (
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-xs text-white/40">本月分析次数</span>
+                <span className="text-xs text-white/40">{t.profile.monthlyUsage}</span>
                 <span className="text-xs font-bold text-white/60">{usageCount}/3</span>
               </div>
               <div className="h-1.5 rounded-full bg-white/8 overflow-hidden">
@@ -127,7 +127,7 @@ export default function ProfilePage() {
                 type="submit"
                 className="text-xs text-white/40 hover:text-white/60 transition-colors underline"
               >
-                管理订阅
+                {t.profile.manageSubscription}
               </button>
             </form>
           )}
@@ -135,9 +135,9 @@ export default function ProfilePage() {
           {!userEmail && (
             <p className="text-xs text-white/30 mt-2">
               <Link href="/auth/login" className="text-volt/70 hover:text-volt underline">
-                登录
+                {t.profile.loginPrompt}
               </Link>{' '}
-              以同步跨设备数据
+              {t.profile.syncDevices}
             </p>
           )}
         </div>

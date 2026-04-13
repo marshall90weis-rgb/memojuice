@@ -4,8 +4,8 @@ import { useState, useRef, useCallback, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Send, X } from 'lucide-react'
 import type { Message } from './ChatBubble'
-import { PERSONAS } from '@/lib/personas'
 import type { PersonaId } from '@/lib/personas'
+import { useLanguage } from '@/contexts/LanguageContext'
 
 interface MessageInputProps {
   onSend: (text: string, targetPersona?: PersonaId) => void
@@ -31,6 +31,7 @@ export default function MessageInput({ onSend, replyTo, onCancelReply, disabled,
   const [text, setText] = useState('')
   const [targetPersona, setTargetPersona] = useState<PersonaId | undefined>()
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const { t } = useLanguage()
 
   // Prefill from external trigger (e.g. NextStepCard "report back")
   useEffect(() => {
@@ -90,7 +91,7 @@ export default function MessageInput({ onSend, replyTo, onCancelReply, disabled,
                 />
                 <div className="min-w-0">
                   <p className="text-xs font-medium" style={{ color: PERSONA_COLORS[replyTo.role] }}>
-                    {PERSONA_NAMES[replyTo.role] ?? '你'}
+                    {PERSONA_NAMES[replyTo.role] ?? t.common.you}
                   </p>
                   <p className="text-xs text-white/40 truncate">{replyTo.content.slice(0, 60)}</p>
                 </div>
@@ -115,7 +116,7 @@ export default function MessageInput({ onSend, replyTo, onCancelReply, disabled,
             exit={{ opacity: 0, y: 4 }}
             className="flex items-center gap-2 px-4 pt-2"
           >
-            <span className="text-xs text-white/40">仅回复</span>
+            <span className="text-xs text-white/40">{t.chat.replyOnly}</span>
             <span
               className="text-xs font-semibold px-2 py-0.5 rounded-full"
               style={{ backgroundColor: `${PERSONA_COLORS[targetPersona]}20`, color: PERSONA_COLORS[targetPersona] }}
@@ -155,7 +156,7 @@ export default function MessageInput({ onSend, replyTo, onCancelReply, disabled,
           value={text}
           onChange={handleTextChange}
           onKeyDown={handleKeyDown}
-          placeholder="输入你的想法或问题..."
+          placeholder={t.input.placeholder}
           rows={1}
           disabled={disabled}
           className="flex-1 bg-white/8 rounded-2xl px-4 py-2.5 text-sm text-white placeholder-white/30 resize-none focus:outline-none focus:bg-white/10 transition-colors leading-relaxed disabled:opacity-50"
