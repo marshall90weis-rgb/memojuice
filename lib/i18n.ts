@@ -126,6 +126,26 @@ export const TEXT: Record<Lang, any> = {
       analysisBy: '由 Christal · Jason · Marshall 共同分析',
       analyzeYours: '分析你自己的创业想法',
       freeStart: '免费开始，每月 3 次分析',
+      modalTitle: '分享这份创业议会分析',
+      modalSubtitle: '一键生成漂亮的分享卡片 · PDF · 链接',
+      copyLink: '复制链接',
+      downloadCard: '下载分享卡',
+      downloadCardHint: '适合小红书 / 推特',
+      downloadPdf: '下载 PDF',
+      downloadPdfHint: '一页纸 · 适合 Notion 嵌入',
+      shareTwitter: '分享到 Twitter',
+      shareTwitterText: '我用 MemoJuice 请 Christal、Jason、Marshall 三位 AI 合伙人分析了这个想法',
+      preparing: '生成中...',
+      opOk: '完成',
+      yourIdea: '💡 我的想法',
+      firstPrinciple: '🎯 Marshall · 第一原则',
+      market: '📊 Jason · 市场判断',
+      mvp: '⚡ Christal · 执行路径',
+      nextSteps: '✅ 下一步行动',
+      pullQuote: '金句',
+      watermark: 'Analyzed by Christal · Jason · Marshall · memojuice.app',
+      poweredBy: 'Powered by MemoJuice',
+      ogTagline: '你的 AI 创业议会',
     },
     paywall: {
       title: '已用完本月免费次数',
@@ -338,6 +358,26 @@ export const TEXT: Record<Lang, any> = {
       analysisBy: 'Analyzed by Christal · Jason · Marshall',
       analyzeYours: 'Analyze your own startup idea',
       freeStart: 'Free to start, 3 analyses per month',
+      modalTitle: 'Share your council analysis',
+      modalSubtitle: 'Generate a gorgeous card, PDF, or public link',
+      copyLink: 'Copy link',
+      downloadCard: 'Download card',
+      downloadCardHint: 'Perfect for X / Threads / LinkedIn',
+      downloadPdf: 'Download PDF',
+      downloadPdfHint: 'One-pager · great for Notion embeds',
+      shareTwitter: 'Share to Twitter',
+      shareTwitterText: 'I had Christal, Jason & Marshall — my AI startup council — analyze this idea:',
+      preparing: 'Preparing...',
+      opOk: 'Done',
+      yourIdea: '💡 The Idea',
+      firstPrinciple: '🎯 Marshall · First Principles',
+      market: '📊 Jason · Market Take',
+      mvp: '⚡ Christal · Execution Path',
+      nextSteps: '✅ Next Steps',
+      pullQuote: 'Pull quote',
+      watermark: 'Analyzed by Christal · Jason · Marshall · memojuice.app',
+      poweredBy: 'Powered by MemoJuice',
+      ogTagline: 'Your AI Startup Council',
     },
     paywall: {
       title: 'Free analyses used up',
@@ -481,6 +521,14 @@ export interface TextMap {
   share: {
     ariaLabel: string; copied: string; ctaQuestion: string; tryFree: string
     analysisTitle: string; analysisBy: string; analyzeYours: string; freeStart: string
+    modalTitle: string; modalSubtitle: string
+    copyLink: string; downloadCard: string; downloadCardHint: string
+    downloadPdf: string; downloadPdfHint: string
+    shareTwitter: string; shareTwitterText: string
+    preparing: string; opOk: string
+    yourIdea: string; firstPrinciple: string; market: string; mvp: string
+    nextSteps: string; pullQuote: string
+    watermark: string; poweredBy: string; ogTagline: string
   }
   paywall: {
     title: string; subtitle: (used: number, limit: number) => string

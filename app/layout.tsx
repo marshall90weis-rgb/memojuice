@@ -11,7 +11,10 @@ const inter = Inter({
   display: 'swap',
 })
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://memojuice.app'
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: 'MemoJuice — AI Side-Hustle Partner',
   description: 'Transform messy voice notes into structured side-hustle plans with your AI partner trio: Christal, Jason, and Marshall.',
   manifest: '/manifest.json',
