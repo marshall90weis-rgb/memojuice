@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ChevronLeft, Users } from 'lucide-react'
+import { ChevronLeft, Users, Sparkles } from 'lucide-react'
 import Link from 'next/link'
 import ChatBubble from '@/components/chat/ChatBubble'
 import MessageInput from '@/components/chat/MessageInput'
@@ -39,12 +39,14 @@ export default function ChatPage() {
   const [actionPlan, setActionPlan] = useState<ActionPlanData | null>(null)
   const [activeTab, setActiveTab] = useState<'chat' | 'tasks'>('chat')
   const [prefillText, setPrefillText] = useState('')
-  const [paywallState, setPaywallState] = useState<{ open: boolean; used: number; limit: number }>({
+  const [paywallState, setPaywallState] = useState<{ open: boolean; used: number; limit: number; context: 'limit' | 'debate' | 'voice' }>({
     open: false,
     used: 0,
     limit: 3,
+    context: 'limit',
   })
   const [isLoggedIn, setIsLoggedIn] = useState(false)
+  const [isPro, setIsPro] = useState(false)
 
   const bottomRef = useRef<HTMLDivElement>(null)
   const messageMap = useRef<Map<string, Message>>(new Map())
@@ -58,6 +60,10 @@ export default function ChatPage() {
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) setIsLoggedIn(true)
     })
+    fetch('/api/usage')
+      .then((r) => r.json())
+      .then((d: { isPro?: boolean }) => setIsPro(!!d.isPro))
+      .catch(() => { /* free by default */ })
   }, [])
 
   // Load messages on mount
@@ -132,7 +138,7 @@ export default function ChatPage() {
       if (!res.ok || !res.body) {
         const data = await res.json().catch(() => ({})) as { error?: string; used?: number; limit?: number }
         if (res.status === 402 && data.error === 'free_tier_exceeded') {
-          setPaywallState({ open: true, used: data.used ?? 0, limit: data.limit ?? 3 })
+          setPaywallState({ open: true, used: data.used ?? 0, limit: data.limit ?? 3, context: 'limit' })
           setMessages((prev) => prev.filter((m) => m.id !== tempId))
           return
         }
@@ -399,6 +405,34 @@ export default function ChatPage() {
             <ActionPlanCard data={actionPlan} />
           )}
 
+          {/* Deep debate CTA — Pro feature, shown once there's an action plan */}
+          {effectiveActionPlan && !isSending && (
+            <button
+              type="button"
+              onClick={() => {
+                if (!isPro) {
+                  setPaywallState({ open: true, used: 0, limit: 3, context: 'debate' })
+                  return
+                }
+                handleSend(t.debate.prefillPrompt)
+              }}
+              className="w-full flex items-center gap-3 p-4 rounded-card bg-gradient-to-br from-volt/10 to-volt/5 border border-volt/25 hover:border-volt/50 active:scale-[0.99] transition-all text-left"
+            >
+              <div className="w-10 h-10 rounded-full bg-volt/15 flex items-center justify-center flex-shrink-0">
+                <Sparkles size={18} className="text-volt" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold text-white flex items-center gap-2">
+                  {t.debate.btn}
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-sm bg-volt text-charcoal">
+                    {t.debate.proBadge}
+                  </span>
+                </p>
+                <p className="text-xs text-white/45 mt-0.5">{t.debate.hint}</p>
+              </div>
+            </button>
+          )}
+
           {error && (
             <motion.div
               initial={{ opacity: 0 }}
@@ -443,6 +477,7 @@ export default function ChatPage() {
         used={paywallState.used}
         limit={paywallState.limit}
         isLoggedIn={isLoggedIn}
+        context={paywallState.context}
       />
     </div>
   )

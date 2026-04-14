@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import BottomNav from '@/components/ui/BottomNav'
 import WelcomeModal from '@/components/ui/WelcomeModal'
+import DailyBriefCard from '@/components/ui/DailyBriefCard'
 import PersonaAvatar from '@/components/chat/PersonaAvatar'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { createBrowserClient } from '@supabase/ssr'
@@ -120,6 +121,9 @@ export default function ProjectsPage() {
       </header>
 
       <main className="px-5 pb-24 max-w-lg mx-auto space-y-4">
+        {/* Daily partner tip — rotating */}
+        <DailyBriefCard />
+
         {/* New project CTA */}
         <Link href="/record">
           <div className="relative overflow-hidden rounded-card bg-volt p-5 cursor-pointer active:scale-[0.98] transition-transform">

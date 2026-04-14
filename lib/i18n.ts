@@ -163,6 +163,55 @@ export const TEXT: Record<Lang, any> = {
       jason: '市场数据+ROI预测',
       marshall: '拆解假设·第一原则',
     },
+    voice: {
+      modeText: '文字',
+      modeVoice: '语音',
+      tapToRecord: '点击开始录音',
+      tapToStop: '点击停止录音',
+      transcribing: '正在转文字...',
+      done: '录音完成',
+      maxDuration: '最长 3:00',
+      permissionDenied: '麦克风权限被拒绝',
+      transcribeFailed: '转文字失败，请手动输入',
+      hint: '说出你的创业想法，Whisper 自动转成文字',
+    },
+    debate: {
+      btn: '让三位合伙人深度辩论',
+      hint: 'PRO · 观点碰撞 · 发现盲点',
+      proBadge: 'PRO',
+      prefillPrompt: '请三位合伙人围绕上面的想法展开深度辩论：互相挑战观点、指出盲点、给出最终共识。',
+      running: '深度辩论进行中...',
+    },
+    paywallContext: {
+      debateTitle: '解锁深度辩论',
+      debateSubtitle: '让三位合伙人围绕你的想法互相挑战、碰撞观点，发现你看不到的盲点',
+      voiceTitle: '解锁无限语音录入',
+      voiceSubtitle: '随时说出你的想法，Whisper 自动转文字，不用再打字',
+    },
+    dailyBrief: {
+      label: '今日合伙人说',
+      byChristal: 'Christal',
+      byJason: 'Jason',
+      byMarshall: 'Marshall',
+      cta: '开始今日第一个想法 →',
+      tips: {
+        christal: [
+          '先做 15 分钟最难的那件事，一整天就顺了。',
+          '完美是执行的敌人，今天先发出第 1 版。',
+          '写下 3 个副业 KPI，每周五自己复盘。',
+        ],
+        jason: [
+          '你的竞品今天做对了什么？先学会再创新。',
+          '价格是最强的市场信号，不敢涨价说明你还没被需要。',
+          '先卖出去，再优化产品。反过来就是烧钱。',
+        ],
+        marshall: [
+          '你今天做的事，10 年后还会重要吗？',
+          '大多数人在重复他人的假设。你今天的 idea，拆到底层是什么？',
+          '把一个假设反过来想 —— 如果反过来是真的，你会怎么做？',
+        ],
+      },
+    },
     aiLang: '请用中文回复。',
   },
   en: {
@@ -326,6 +375,55 @@ export const TEXT: Record<Lang, any> = {
       jason: 'Market data + ROI',
       marshall: 'First principles',
     },
+    voice: {
+      modeText: 'Type',
+      modeVoice: 'Voice',
+      tapToRecord: 'Tap to start recording',
+      tapToStop: 'Tap to stop',
+      transcribing: 'Transcribing...',
+      done: 'Got it',
+      maxDuration: 'Max 3:00',
+      permissionDenied: 'Microphone permission denied',
+      transcribeFailed: 'Transcription failed. Try typing instead.',
+      hint: 'Speak your idea — Whisper auto-transcribes it',
+    },
+    debate: {
+      btn: 'Have all three debate this',
+      hint: 'PRO · Clashing views · Find blind spots',
+      proBadge: 'PRO',
+      prefillPrompt: 'Please start a deep debate on the idea above: challenge each other, call out blind spots, and give a final consensus.',
+      running: 'Debate in progress...',
+    },
+    paywallContext: {
+      debateTitle: 'Unlock deep debate',
+      debateSubtitle: 'Let the three partners clash on your idea, challenge each other, and surface the blind spots you miss alone',
+      voiceTitle: 'Unlock unlimited voice input',
+      voiceSubtitle: 'Speak your idea anywhere, anytime — Whisper auto-transcribes it so you never have to type',
+    },
+    dailyBrief: {
+      label: 'Partners say today',
+      byChristal: 'Christal',
+      byJason: 'Jason',
+      byMarshall: 'Marshall',
+      cta: 'Start today\u2019s first idea \u2192',
+      tips: {
+        christal: [
+          'Do the hardest 15 minutes first — the rest of the day will fall in line.',
+          'Perfect is the enemy of shipped. Send the v1 today.',
+          'Write down 3 KPIs. Review them every Friday without fail.',
+        ],
+        jason: [
+          'What did your competitor do right today? Copy first, then innovate.',
+          'Pricing is the strongest market signal. Afraid to raise prices? You\u2019re not needed yet.',
+          'Sell first, polish later. The reverse is how you burn cash.',
+        ],
+        marshall: [
+          'Will what you did today still matter in 10 years?',
+          'Most people repeat other people\u2019s assumptions. Strip yours to the atom.',
+          'Invert one assumption. If the opposite were true, how would you act?',
+        ],
+      },
+    },
     aiLang: 'Please reply in English.',
   },
 }
@@ -398,5 +496,30 @@ export interface TextMap {
     step3title: string; step3desc: string; cta: string
   }
   personaTagline: { christal: string; jason: string; marshall: string }
+  voice: {
+    modeText: string; modeVoice: string
+    tapToRecord: string; tapToStop: string
+    transcribing: string; done: string
+    maxDuration: string; permissionDenied: string; transcribeFailed: string
+    hint: string
+  }
+  debate: {
+    btn: string; hint: string; proBadge: string
+    prefillPrompt: string; running: string
+  }
+  paywallContext: {
+    debateTitle: string; debateSubtitle: string
+    voiceTitle: string; voiceSubtitle: string
+  }
+  dailyBrief: {
+    label: string
+    byChristal: string; byJason: string; byMarshall: string
+    cta: string
+    tips: {
+      christal: string[]
+      jason: string[]
+      marshall: string[]
+    }
+  }
   aiLang: string
 }

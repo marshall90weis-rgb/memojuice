@@ -6,15 +6,18 @@ import { X, Zap, Check } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useLanguage } from '@/contexts/LanguageContext'
 
+type PaywallContext = 'limit' | 'debate' | 'voice'
+
 interface PaywallModalProps {
   isOpen: boolean
   onClose: () => void
   used: number
   limit: number
   isLoggedIn: boolean
+  context?: PaywallContext
 }
 
-export default function PaywallModal({ isOpen, onClose, used, limit, isLoggedIn }: PaywallModalProps) {
+export default function PaywallModal({ isOpen, onClose, used, limit, isLoggedIn, context = 'limit' }: PaywallModalProps) {
   const [loading, setLoading] = useState(false)
   const router = useRouter()
   const { t } = useLanguage()
@@ -72,10 +75,18 @@ export default function PaywallModal({ isOpen, onClose, used, limit, isLoggedIn 
             </div>
 
             <h2 className="text-lg font-extrabold text-white mb-1">
-              {t.paywall.title}
+              {context === 'debate'
+                ? t.paywallContext.debateTitle
+                : context === 'voice'
+                ? t.paywallContext.voiceTitle
+                : t.paywall.title}
             </h2>
             <p className="text-sm text-white/50 mb-5">
-              {t.paywall.subtitle(used, limit)}
+              {context === 'debate'
+                ? t.paywallContext.debateSubtitle
+                : context === 'voice'
+                ? t.paywallContext.voiceSubtitle
+                : t.paywall.subtitle(used, limit)}
             </p>
 
             {/* Price */}

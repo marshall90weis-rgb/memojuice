@@ -4,6 +4,7 @@ import { useState, useRef, useCallback, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Mic, Square, Loader2, Check, AlertCircle } from 'lucide-react'
 import type { RecordingState } from '@/types'
+import { useLanguage } from '@/contexts/LanguageContext'
 
 interface RecorderProps {
   onTranscript: (text: string) => void
@@ -11,12 +12,11 @@ interface RecorderProps {
 }
 
 const WAVEFORM_BARS = 18
+const MAX_DURATION_SEC = 180
 
 export default function Recorder({ onTranscript, disabled = false }: RecorderProps) {
-  const [state, setState] = useState<RecordingState>({
-    status: 'idle',
-    duration: 0,
-  })
+  const { lang, t } = useLanguage()
+  const [state, setState] = useState<RecordingState>({ status: 'idle', duration: 0 })
   const [amplitudes, setAmplitudes] = useState<number[]>(Array(WAVEFORM_BARS).fill(0.15))
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
@@ -26,25 +26,21 @@ export default function Recorder({ onTranscript, disabled = false }: RecorderPro
   const animFrameRef = useRef<number | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
 
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      stopAll()
-    }
-  }, [])
-
   const stopAll = useCallback(() => {
     if (timerRef.current) clearInterval(timerRef.current)
     if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current)
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop())
+      streamRef.current.getTracks().forEach((tr) => tr.stop())
       streamRef.current = null
     }
   }, [])
 
+  useEffect(() => {
+    return () => stopAll()
+  }, [stopAll])
+
   const animateWaveform = useCallback((analyser: AnalyserNode) => {
     const dataArray = new Uint8Array(analyser.frequencyBinCount)
-
     const tick = () => {
       analyser.getByteFrequencyData(dataArray)
       const bars = Array.from({ length: WAVEFORM_BARS }, (_, i) => {
@@ -55,18 +51,44 @@ export default function Recorder({ onTranscript, disabled = false }: RecorderPro
       setAmplitudes(bars)
       animFrameRef.current = requestAnimationFrame(tick)
     }
-
     animFrameRef.current = requestAnimationFrame(tick)
+  }, [])
+
+  const transcribe = useCallback(async (blob: Blob) => {
+    setState((s) => ({ ...s, status: 'processing' }))
+    try {
+      const formData = new FormData()
+      formData.append('audio', blob, 'memo.webm')
+      formData.append('lang', lang)
+
+      const res = await fetch('/api/transcribe', { method: 'POST', body: formData })
+      if (!res.ok) throw new Error('Transcription failed')
+
+      const { text } = await res.json()
+      setState({ status: 'done', duration: 0, transcript: text })
+      onTranscript(text)
+    } catch {
+      setState({ status: 'error', duration: 0, error: t.voice.transcribeFailed })
+    }
+  }, [onTranscript, lang, t.voice.transcribeFailed])
+
+  const stopRecording = useCallback(() => {
+    if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current)
+    if (timerRef.current) clearInterval(timerRef.current)
+    setAmplitudes(Array(WAVEFORM_BARS).fill(0.15))
+
+    if (mediaRecorderRef.current?.state === 'recording') {
+      setState((s) => ({ ...s, status: 'processing' }))
+      mediaRecorderRef.current.stop()
+    }
   }, [])
 
   const startRecording = useCallback(async () => {
     if (disabled) return
-
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       streamRef.current = stream
 
-      // Setup analyser for waveform
       const audioCtx = new AudioContext()
       const source = audioCtx.createMediaStreamSource(stream)
       const analyser = audioCtx.createAnalyser()
@@ -91,48 +113,18 @@ export default function Recorder({ onTranscript, disabled = false }: RecorderPro
 
       recorder.start(100)
 
-      // Duration timer
       let secs = 0
       timerRef.current = setInterval(() => {
         secs++
         setState((s) => ({ ...s, duration: secs }))
-        // Auto-stop at 3 minutes
-        if (secs >= 180) stopRecording()
+        if (secs >= MAX_DURATION_SEC) stopRecording()
       }, 1000)
 
       setState({ status: 'recording', duration: 0 })
-    } catch (err) {
-      setState({ status: 'error', duration: 0, error: 'Microphone permission denied' })
-    }
-  }, [disabled, animateWaveform, stopAll])
-
-  const stopRecording = useCallback(() => {
-    if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current)
-    if (timerRef.current) clearInterval(timerRef.current)
-    setAmplitudes(Array(WAVEFORM_BARS).fill(0.15))
-
-    if (mediaRecorderRef.current?.state === 'recording') {
-      setState((s) => ({ ...s, status: 'processing' }))
-      mediaRecorderRef.current.stop()
-    }
-  }, [])
-
-  const transcribe = useCallback(async (blob: Blob) => {
-    setState((s) => ({ ...s, status: 'processing' }))
-    try {
-      const formData = new FormData()
-      formData.append('audio', blob, 'memo.webm')
-
-      const res = await fetch('/api/transcribe', { method: 'POST', body: formData })
-      if (!res.ok) throw new Error('Transcription failed')
-
-      const { text } = await res.json()
-      setState((s) => ({ ...s, status: 'done', transcript: text }))
-      onTranscript(text)
     } catch {
-      setState({ status: 'error', duration: 0, error: 'Transcription failed. Try typing instead.' })
+      setState({ status: 'error', duration: 0, error: t.voice.permissionDenied })
     }
-  }, [onTranscript])
+  }, [disabled, animateWaveform, stopAll, transcribe, stopRecording, t.voice.permissionDenied])
 
   const reset = useCallback(() => {
     setState({ status: 'idle', duration: 0 })
@@ -151,10 +143,9 @@ export default function Recorder({ onTranscript, disabled = false }: RecorderPro
   const isError = state.status === 'error'
 
   return (
-    <div className="flex flex-col items-center gap-8">
-
+    <div className="flex flex-col items-center gap-6">
       {/* Waveform Visualizer */}
-      <div className="h-16 flex items-center gap-0.5 px-4">
+      <div className="h-14 flex items-center gap-0.5 px-4">
         <AnimatePresence>
           {isRecording ? (
             Array.from({ length: WAVEFORM_BARS }, (_, i) => (
@@ -178,29 +169,25 @@ export default function Recorder({ onTranscript, disabled = false }: RecorderPro
         </AnimatePresence>
       </div>
 
-      {/* Duration / Status text */}
-      <div className="text-center min-h-[2rem]">
+      {/* Status */}
+      <div className="text-center min-h-[1.75rem]">
         {isRecording && (
-          <motion.div
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex items-center gap-2"
-          >
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex items-center gap-2 justify-center">
             <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-            <span className="text-lg font-mono font-bold text-white">
+            <span className="text-base font-mono font-bold text-white">
               {formatDuration(state.duration)}
             </span>
-            <span className="text-sm text-white/40">max 3:00</span>
+            <span className="text-xs text-white/40">· {t.voice.maxDuration}</span>
           </motion.div>
         )}
         {isProcessing && (
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-white/60 text-sm">
-            Transcribing with Groq Whisper...
+            {t.voice.transcribing}
           </motion.p>
         )}
         {isDone && (
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-volt text-sm font-semibold">
-            Got it — picking your partner
+            {t.voice.done}
           </motion.p>
         )}
         {isError && (
@@ -210,9 +197,8 @@ export default function Recorder({ onTranscript, disabled = false }: RecorderPro
         )}
       </div>
 
-      {/* Main Record Button — Keep Workout Style */}
-      <div className="relative flex items-center justify-center w-36 h-36">
-        {/* Pulse rings (only when recording) */}
+      {/* Record Button */}
+      <div className="relative flex items-center justify-center w-28 h-28">
         {isRecording && (
           <>
             <motion.div
@@ -228,48 +214,41 @@ export default function Recorder({ onTranscript, disabled = false }: RecorderPro
           </>
         )}
 
-        {/* Button */}
         <motion.button
-          onClick={isRecording ? stopRecording : isError ? reset : isDone ? reset : startRecording}
+          type="button"
+          onClick={isRecording ? stopRecording : isError || isDone ? reset : startRecording}
           disabled={isProcessing || disabled}
           whileTap={{ scale: 0.92 }}
           className={`
-            relative z-10 w-28 h-28 rounded-full flex items-center justify-center
+            relative z-10 w-24 h-24 rounded-full flex items-center justify-center
             font-bold transition-colors duration-200 shadow-keep-lg
             disabled:opacity-40 disabled:cursor-not-allowed
-            ${isRecording
-              ? 'bg-red-500 hover:bg-red-600'
-              : isDone
-              ? 'bg-volt hover:bg-volt-dark'
-              : isError
-              ? 'bg-white/10 hover:bg-white/15 border border-red-500/40'
-              : 'bg-volt hover:bg-volt-dark'
-            }
+            ${isRecording ? 'bg-red-500 hover:bg-red-600'
+              : isDone ? 'bg-volt hover:bg-volt/90'
+              : isError ? 'bg-white/10 hover:bg-white/15 border border-red-500/40'
+              : 'bg-volt hover:bg-volt/90'}
           `}
         >
           {isProcessing ? (
-            <Loader2 size={32} className="text-white animate-spin" />
+            <Loader2 size={28} className="text-white animate-spin" />
           ) : isRecording ? (
-            <Square size={28} className="text-white fill-white" />
+            <Square size={24} className="text-white fill-white" />
           ) : isDone ? (
-            <Check size={32} className="text-charcoal" strokeWidth={3} />
+            <Check size={28} className="text-charcoal" strokeWidth={3} />
           ) : isError ? (
-            <AlertCircle size={28} className="text-red-400" />
+            <AlertCircle size={26} className="text-red-400" />
           ) : (
-            <Mic size={32} className="text-charcoal" strokeWidth={2.5} />
+            <Mic size={28} className="text-charcoal" strokeWidth={2.5} />
           )}
         </motion.button>
       </div>
 
       {/* Hint */}
-      <p className="text-xs text-white/25 text-center max-w-[200px] leading-relaxed">
-        {isRecording
-          ? 'Tap to stop and analyze'
-          : isProcessing
-          ? 'Hang tight...'
-          : isDone
-          ? 'Tap to record another'
-          : 'Tap to start recording your idea'}
+      <p className="text-xs text-white/30 text-center leading-relaxed max-w-[240px]">
+        {isRecording ? t.voice.tapToStop
+          : isProcessing ? t.voice.transcribing
+          : isDone ? t.voice.hint
+          : t.voice.tapToRecord}
       </p>
     </div>
   )

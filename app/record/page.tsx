@@ -1,35 +1,32 @@
 'use client'
 
 import { Suspense, useState, useCallback } from 'react'
-import { useSearchParams, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ChevronLeft, Send } from 'lucide-react'
+import { ChevronLeft, Send, Keyboard, Mic } from 'lucide-react'
 import Link from 'next/link'
-import PersonaSelector from '@/components/persona/PersonaSelector'
 import PersonaAvatar from '@/components/chat/PersonaAvatar'
+import Recorder from '@/components/record/Recorder'
 import BottomNav from '@/components/ui/BottomNav'
-import { getAllPersonas, getPersona } from '@/lib/personas'
 import type { PersonaId } from '@/lib/personas'
 import { useLanguage } from '@/contexts/LanguageContext'
 
 type Stage = 'text' | 'sending'
+type InputMode = 'text' | 'voice'
 
 function RecordContent() {
-  const searchParams = useSearchParams()
   const router = useRouter()
-  const rawPersona = searchParams.get('persona')
-  const initialPersona: PersonaId = (rawPersona === 'christal' || rawPersona === 'jason' || rawPersona === 'marshall')
-    ? rawPersona
-    : 'christal'
-
   const [stage, setStage] = useState<Stage>('text')
-  const [selectedPersona, setSelectedPersona] = useState<PersonaId>(initialPersona)
+  const [inputMode, setInputMode] = useState<InputMode>('text')
   const [memoText, setMemoText] = useState('')
   const [error, setError] = useState<string | null>(null)
   const { lang, t } = useLanguage()
 
-  const personas = getAllPersonas()
-  const activePersona = getPersona(selectedPersona)
+  // Recorder fills the text box with the transcript; user can still edit before submitting
+  const handleTranscript = useCallback((text: string) => {
+    setMemoText((prev) => (prev ? `${prev} ${text}` : text))
+    setInputMode('text')
+  }, [])
 
   // Submit idea → create new chat project → redirect to chat
   const handleSubmit = useCallback(async () => {
@@ -53,7 +50,6 @@ function RecordContent() {
       }
       if (!res.body) throw new Error(t.record.submitError)
 
-      // Read the full SSE stream — wait for 'done' so all AI replies are saved
       const reader = res.body.getReader()
       const decoder = new TextDecoder()
       let buffer = ''
@@ -74,7 +70,6 @@ function RecordContent() {
               targetProjectId = event.projectId as string
             }
             if (event.type === 'done') {
-              // All AI replies are saved — navigate now
               if (targetProjectId) {
                 router.push(`/chat/${targetProjectId}`)
               }
@@ -134,19 +129,46 @@ function RecordContent() {
                 </div>
               </div>
 
-              {/* Text Input */}
-              <div className="space-y-2">
-                <p className="text-label uppercase tracking-widest text-white/40">{t.record.yourIdea}</p>
-                <textarea
-                  value={memoText}
-                  onChange={(e) => setMemoText(e.target.value)}
-                  placeholder={t.record.placeholder}
-                  rows={6}
-                  className="input-keep resize-none text-sm leading-relaxed"
-                  autoFocus
-                />
-                <p className="text-xs text-white/25 text-right">{memoText.length} {t.record.chars}</p>
+              {/* Input Mode Toggle — text vs voice */}
+              <div className="flex gap-1 p-1 rounded-full bg-white/5 w-fit mx-auto">
+                {([
+                  { id: 'text' as const, icon: Keyboard, label: t.voice.modeText },
+                  { id: 'voice' as const, icon: Mic, label: t.voice.modeVoice },
+                ]).map(({ id, icon: Icon, label }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setInputMode(id)}
+                    className={`flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-150
+                      ${inputMode === id
+                        ? 'bg-volt text-charcoal'
+                        : 'text-white/50 hover:text-white/80'}`}
+                  >
+                    <Icon size={13} />
+                    {label}
+                  </button>
+                ))}
               </div>
+
+              {/* Input — either textarea or voice recorder */}
+              {inputMode === 'text' ? (
+                <div className="space-y-2">
+                  <p className="text-label uppercase tracking-widest text-white/40">{t.record.yourIdea}</p>
+                  <textarea
+                    value={memoText}
+                    onChange={(e) => setMemoText(e.target.value)}
+                    placeholder={t.record.placeholder}
+                    rows={6}
+                    className="input-keep resize-none text-sm leading-relaxed"
+                    autoFocus
+                  />
+                  <p className="text-xs text-white/25 text-right">{memoText.length} {t.record.chars}</p>
+                </div>
+              ) : (
+                <div className="py-6">
+                  <Recorder onTranscript={handleTranscript} />
+                </div>
+              )}
 
               {error && (
                 <motion.p
@@ -158,15 +180,17 @@ function RecordContent() {
                 </motion.p>
               )}
 
-              {/* Submit */}
-              <button
-                onClick={handleSubmit}
-                disabled={!memoText.trim()}
-                className="w-full btn-primary py-4 text-base disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <Send size={18} />
-                {t.record.startDiscussion}
-              </button>
+              {/* Submit — only shown in text mode; voice mode fills text then auto-switches */}
+              {inputMode === 'text' && (
+                <button
+                  onClick={handleSubmit}
+                  disabled={!memoText.trim()}
+                  className="w-full btn-primary py-4 text-base disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Send size={18} />
+                  {t.record.startDiscussion}
+                </button>
+              )}
             </motion.div>
           )}
 
@@ -178,7 +202,6 @@ function RecordContent() {
               exit={{ opacity: 0 }}
               className="flex flex-col items-center justify-center pt-24 gap-8"
             >
-              {/* Three avatars pulsing */}
               <div className="flex -space-x-4">
                 {(['christal', 'jason', 'marshall'] as PersonaId[]).map((p, i) => (
                   <motion.div
