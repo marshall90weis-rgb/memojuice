@@ -13,12 +13,15 @@ export async function POST(req: NextRequest) {
     const user = await getUser()
     const sessionId = req.cookies.get('mj_session')?.value ?? null
 
-    const shareId = await createShareLink(projectId, user?.id, sessionId)
+    const { shareId, slug } = await createShareLink(projectId, user?.id, sessionId)
 
     const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? req.nextUrl.origin
+    // Prefer the short slug URL — that's what callers should prefer when showing.
+    // `shareUrl` stays for back-compat with anything still reading it.
+    const slugUrl = `${appUrl}/i/${slug}`
     const shareUrl = `${appUrl}/share/${shareId}`
 
-    return NextResponse.json({ shareId, shareUrl })
+    return NextResponse.json({ shareId, slug, shareUrl, slugUrl })
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to create share link'
     console.error('[share] POST error:', message)

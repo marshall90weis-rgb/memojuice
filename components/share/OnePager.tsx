@@ -9,6 +9,8 @@ interface OnePagerProps {
   t: TextMap
   /** When true, render a print-friendly layout (white background, page breaks disabled) */
   printMode?: boolean
+  /** Pro user's custom watermark — overrides the default attribution when set */
+  customWatermark?: string | null
 }
 
 // Themed one-pager layout used by:
@@ -19,8 +21,9 @@ interface OnePagerProps {
 //   Marshall → First principles / problem framing
 //   Jason    → Market judgment
 //   Christal → Execution / MVP plan
-export default function OnePager({ artifact, t, printMode = false }: OnePagerProps) {
+export default function OnePager({ artifact, t, printMode = false, customWatermark }: OnePagerProps) {
   const { idea, christal, jason, marshall, nextSteps, pullQuote } = artifact
+  const watermark = customWatermark ?? t.share.watermark
 
   return (
     <article className="one-pager max-w-2xl mx-auto">
@@ -119,7 +122,7 @@ export default function OnePager({ artifact, t, printMode = false }: OnePagerPro
       <footer className="mt-10 pt-6 border-t border-white/10">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="text-xs text-white/35">
-            {t.share.watermark}
+            {watermark}
           </div>
           {!printMode && (
             <Link

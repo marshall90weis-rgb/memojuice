@@ -49,6 +49,14 @@ export const TEXT: Record<Lang, any> = {
       manageSubscription: '管理订阅',
       loginPrompt: '登录',
       syncDevices: '以同步跨设备数据',
+      watermarkTitle: '分享水印',
+      watermarkHintPro: '替换分享卡片底部的默认水印，换成你自己的品牌',
+      watermarkHintFree: 'Pro 专享 · 可自定义分享卡片底部的水印',
+      watermarkPlaceholder: '例如：@yourbrand · yourbrand.com',
+      watermarkSave: '保存',
+      watermarkSaving: '保存中...',
+      watermarkSaved: '已保存',
+      watermarkReset: '恢复默认',
     },
     milestones: {
       earned: '勋章解锁！',
@@ -281,6 +289,14 @@ export const TEXT: Record<Lang, any> = {
       manageSubscription: 'Manage subscription',
       loginPrompt: 'Log in',
       syncDevices: 'to sync data across devices',
+      watermarkTitle: 'Share watermark',
+      watermarkHintPro: "Replace the default watermark on share cards with your own brand",
+      watermarkHintFree: 'Pro only — set a custom watermark on every share card you export',
+      watermarkPlaceholder: 'e.g. @yourbrand · yourbrand.com',
+      watermarkSave: 'Save',
+      watermarkSaving: 'Saving...',
+      watermarkSaved: 'Saved',
+      watermarkReset: 'Reset to default',
     },
     milestones: {
       earned: 'Badge Unlocked!',
@@ -498,6 +514,11 @@ export interface TextMap {
     proMember: string; freeTier: string; upgradePro: string
     monthlyUsage: string; manageSubscription: string
     loginPrompt: string; syncDevices: string
+    watermarkTitle: string
+    watermarkHintPro: string; watermarkHintFree: string
+    watermarkPlaceholder: string
+    watermarkSave: string; watermarkSaving: string; watermarkSaved: string
+    watermarkReset: string
   }
   milestones: { earned: string }
   nextStep: { title: string; report: string; newProject: string; share: string; reportPrefill: string }

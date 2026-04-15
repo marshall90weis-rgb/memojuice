@@ -22,6 +22,8 @@ export default function ProfilePage() {
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [isPro, setIsPro] = useState(false)
   const [usageCount, setUsageCount] = useState<number | null>(null)
+  const [watermark, setWatermark] = useState('')
+  const [watermarkStatus, setWatermarkStatus] = useState<'idle' | 'saving' | 'saved'>('idle')
   const personas = getAllPersonas()
   const { lang, t, setLang } = useLanguage()
 
@@ -41,7 +43,35 @@ export default function ProfilePage() {
         setIsPro(d.isPro ?? false)
       }
     }).catch(() => {})
+
+    fetch('/api/profile/watermark').then(async (r) => {
+      if (r.ok) {
+        const d = await r.json() as { watermark?: string | null }
+        setWatermark(d.watermark ?? '')
+      }
+    }).catch(() => {})
   }, [])
+
+  async function saveWatermark(next: string | null) {
+    setWatermarkStatus('saving')
+    try {
+      const res = await fetch('/api/profile/watermark', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ watermark: next }),
+      })
+      if (res.ok) {
+        const d = await res.json() as { watermark?: string | null }
+        setWatermark(d.watermark ?? '')
+        setWatermarkStatus('saved')
+        setTimeout(() => setWatermarkStatus('idle'), 1500)
+      } else {
+        setWatermarkStatus('idle')
+      }
+    } catch {
+      setWatermarkStatus('idle')
+    }
+  }
 
   return (
     <div className="min-h-screen bg-charcoal">
@@ -113,6 +143,49 @@ export default function ProfilePage() {
             </p>
           )}
         </div>
+
+        {/* Custom watermark (Pro feature) */}
+        {userEmail && (
+          <div className="space-y-2">
+            <p className="text-label uppercase tracking-widest text-white/40">
+              {t.profile.watermarkTitle}
+            </p>
+            <p className="text-xs text-white/40 leading-relaxed">
+              {isPro ? t.profile.watermarkHintPro : t.profile.watermarkHintFree}
+            </p>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={watermark}
+                onChange={(e) => setWatermark(e.target.value)}
+                placeholder={t.profile.watermarkPlaceholder}
+                maxLength={80}
+                disabled={!isPro}
+                className="flex-1 px-3 py-2 rounded-card bg-white/5 border border-white/10 text-white text-sm placeholder-white/25 focus:outline-none focus:border-volt/50 focus:bg-white/8 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              />
+              <button
+                onClick={() => saveWatermark(watermark.trim() || null)}
+                disabled={!isPro || watermarkStatus === 'saving'}
+                className="px-4 rounded-pill bg-volt text-charcoal font-bold text-xs hover:bg-volt/90 active:scale-[0.98] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {watermarkStatus === 'saving'
+                  ? t.profile.watermarkSaving
+                  : watermarkStatus === 'saved'
+                  ? t.profile.watermarkSaved
+                  : t.profile.watermarkSave}
+              </button>
+            </div>
+            {isPro && watermark && (
+              <button
+                onClick={() => saveWatermark(null)}
+                disabled={watermarkStatus === 'saving'}
+                className="text-xs text-white/40 hover:text-white/70 transition-colors underline disabled:opacity-40"
+              >
+                {t.profile.watermarkReset}
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Language Switch */}
         <div className="space-y-3">

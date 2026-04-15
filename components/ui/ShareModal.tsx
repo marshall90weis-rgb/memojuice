@@ -37,15 +37,32 @@ export default function ShareModal({ isOpen, onClose, projectId }: ShareModalPro
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ projectId }),
       })
-      const data = (await res.json()) as { shareUrl?: string; error?: string }
-      if (!res.ok || !data.shareUrl) throw new Error(data.error ?? 'Failed')
-      // shareUrl looks like `https://host/share/{id}` — extract id for og image
-      const shareId = data.shareUrl.split('/').pop() ?? ''
-      setState({ status: 'ready', shareUrl: data.shareUrl, shareId })
+      const data = (await res.json()) as {
+        shareId?: string
+        slug?: string
+        slugUrl?: string
+        shareUrl?: string
+        error?: string
+      }
+      if (!res.ok || !data.shareId) throw new Error(data.error ?? 'Failed')
+      // Prefer the pretty slug URL for sharing; fall back to uuid for back-compat.
+      const publicUrl = data.slugUrl ?? data.shareUrl ?? ''
+      setState({ status: 'ready', shareUrl: publicUrl, shareId: data.shareId })
     } catch (err) {
       setState({ status: 'error', error: err instanceof Error ? err.message : 'Failed' })
     }
   }, [projectId])
+
+  // Fire-and-forget funnel event — don't await or block the UI on this.
+  const track = useCallback((action: 'copy_link' | 'download_card' | 'download_pdf' | 'twitter') => {
+    if (!state.shareId) return
+    fetch('/api/share/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ shareId: state.shareId, action }),
+      keepalive: true,
+    }).catch(() => { /* analytics is best-effort */ })
+  }, [state.shareId])
 
   useEffect(() => {
     if (isOpen && state.status === 'idle') {
@@ -63,20 +80,23 @@ export default function ShareModal({ isOpen, onClose, projectId }: ShareModalPro
     try {
       await navigator.clipboard.writeText(state.shareUrl)
       setCopied(true)
+      track('copy_link')
       setTimeout(() => setCopied(false), 2000)
     } catch { /* clipboard unavailable */ }
   }
 
   function handleDownloadCard() {
     if (!state.shareId) return
+    track('download_card')
     window.open(`/api/og/${state.shareId}?download=1`, '_blank')
   }
 
   function handleDownloadPdf() {
-    if (!state.shareId) return
-    // Open share page in new tab — the user triggers Cmd+P there, and the
-    // share page has print-only CSS to render a clean one-pager PDF.
-    const w = window.open(`/share/${state.shareId}?print=1`, '_blank')
+    if (!state.shareUrl) return
+    track('download_pdf')
+    // Open pretty share page in new tab — the user triggers Cmd+P there, and
+    // the share page has print-only CSS to render a clean one-pager PDF.
+    const w = window.open(`${state.shareUrl}?print=1`, '_blank')
     // Auto-invoke print once the tab is ready (best-effort — blocked by some browsers)
     if (w) {
       w.addEventListener('load', () => {
@@ -87,6 +107,7 @@ export default function ShareModal({ isOpen, onClose, projectId }: ShareModalPro
 
   function handleTwitter() {
     if (!state.shareUrl) return
+    track('twitter')
     const intent = `https://twitter.com/intent/tweet?text=${encodeURIComponent(t.share.shareTwitterText + '\n\n')}&url=${encodeURIComponent(state.shareUrl)}`
     window.open(intent, '_blank', 'noopener,noreferrer')
   }
