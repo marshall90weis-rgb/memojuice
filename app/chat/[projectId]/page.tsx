@@ -10,6 +10,7 @@ import MessageInput from '@/components/chat/MessageInput'
 import PersonaAvatar from '@/components/chat/PersonaAvatar'
 import ActionPlanCard from '@/components/chat/ActionPlanCard'
 import TaskLanesPanel from '@/components/chat/TaskLanesPanel'
+import TimelineHeader, { type TimelineHeaderData } from '@/components/chat/TimelineHeader'
 import ShareButton from '@/components/ui/ShareButton'
 import PaywallModal from '@/components/ui/PaywallModal'
 import type { ActionPlanData } from '@/components/chat/ActionPlanCard'
@@ -47,6 +48,7 @@ export default function ChatPage() {
   })
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [isPro, setIsPro] = useState(false)
+  const [timeline, setTimeline] = useState<TimelineHeaderData | null>(null)
 
   const bottomRef = useRef<HTMLDivElement>(null)
   const messageMap = useRef<Map<string, Message>>(new Map())
@@ -66,7 +68,7 @@ export default function ChatPage() {
       .catch(() => { /* free by default */ })
   }, [])
 
-  // Load messages on mount
+  // Load messages + timeline on mount
   useEffect(() => {
     if (!projectId) return
 
@@ -91,7 +93,18 @@ export default function ChatPage() {
       }
     }
 
+    async function loadTimeline() {
+      try {
+        const r = await fetch(`/api/projects/${projectId}/timeline`)
+        const data = await r.json() as { timeline: TimelineHeaderData | null }
+        if (!cancelled && data.timeline) setTimeline(data.timeline)
+      } catch {
+        // Non-critical — timeline is optional
+      }
+    }
+
     loadMessages()
+    loadTimeline()
     return () => { cancelled = true }
   }, [projectId, t.chat.loadError])
 
@@ -231,6 +244,10 @@ export default function ChatPage() {
             setActionPlan(event.plans as ActionPlanData)
           }
 
+          if (type === 'timeline_ready') {
+            setTimeline(event.timeline as TimelineHeaderData)
+          }
+
           if (type === 'persona_error') {
             const pid = event.personaId as PersonaId
             setStreamingMessages((prev) => {
@@ -329,6 +346,9 @@ export default function ChatPage() {
           <ShareButton projectId={projectId} />
         </div>
       </header>
+
+      {/* 90-day companion header — quest-bar always visible once timeline exists */}
+      <TimelineHeader data={timeline} />
 
       {/* Tab bar — only when there is an action plan to show */}
       {effectiveActionPlan && (

@@ -68,6 +68,23 @@ export const TEXT: Record<Lang, any> = {
       share: '分享这份里程碑',
       reportPrefill: '我完成了这一轮的任务，这是我的进展：',
     },
+    timeline: {
+      header: '90 天陪跑',
+      dayOf: (day: number) => `Day ${day} / 90`,
+      weekOf: (week: number) => `第 ${week} 周`,
+      streak: (n: number) => `🔥 ${n} 天连续`,
+      noStreak: '今日待打卡',
+      northStar: '北极星指标',
+      day90Vision: '90 天目标',
+      month6Revenue: '6 个月营收',
+      breakEven: '盈亏平衡',
+      dailyChecklist: '每日习惯',
+      killConditions: '止损信号',
+      health: (score: number) => `状态 ${score}`,
+      expand: '展开',
+      collapse: '收起',
+      empty: '分析一轮想法，解锁你的 90 天路线图',
+    },
     common: {
       cancel: '取消',
       delete: '删除',
@@ -308,6 +325,23 @@ export const TEXT: Record<Lang, any> = {
       share: 'Share this milestone',
       reportPrefill: "I've completed this round of tasks. Here's my progress: ",
     },
+    timeline: {
+      header: '90-Day Journey',
+      dayOf: (day: number) => `Day ${day} / 90`,
+      weekOf: (week: number) => `Week ${week}`,
+      streak: (n: number) => `🔥 ${n}-day streak`,
+      noStreak: 'Check in today',
+      northStar: 'North Star',
+      day90Vision: 'Day-90 Vision',
+      month6Revenue: '6-Month Revenue',
+      breakEven: 'Break-Even',
+      dailyChecklist: 'Daily Habits',
+      killConditions: 'Kill Signals',
+      health: (score: number) => `Health ${score}`,
+      expand: 'Expand',
+      collapse: 'Collapse',
+      empty: 'Run an analysis round to unlock your 90-day roadmap',
+    },
     common: {
       cancel: 'Cancel',
       delete: 'Delete',
@@ -522,6 +556,23 @@ export interface TextMap {
   }
   milestones: { earned: string }
   nextStep: { title: string; report: string; newProject: string; share: string; reportPrefill: string }
+  timeline: {
+    header: string
+    dayOf: (day: number) => string
+    weekOf: (week: number) => string
+    streak: (n: number) => string
+    noStreak: string
+    northStar: string
+    day90Vision: string
+    month6Revenue: string
+    breakEven: string
+    dailyChecklist: string
+    killConditions: string
+    health: (score: number) => string
+    expand: string
+    collapse: string
+    empty: string
+  }
   common: { cancel: string; delete: string; deleting: string; login: string; you: string }
   record: {
     shareIdea: string; creating: string; partnersAnalyze: string; enterGroup: string

@@ -7,6 +7,9 @@ import type { PersonaId } from '@/lib/personas'
 import { createProject, addMessage, touchProject, getMessage, getRecentMessages } from '@/lib/chat'
 import { getUser, isProSubscriber, getAnalysisCount, incrementAnalysisCount } from '@/lib/supabase-auth'
 import { FREE_TIER_LIMIT } from '@/lib/stripe'
+import { extractTimelineFromReplies } from '@/lib/timeline-extract'
+import { upsertTimelineFromArtifact, recordTimelineActivity, getProjectTimeline } from '@/lib/timeline'
+import type { ArtifactData } from '@/lib/artifact'
 
 // ---------------------------------------------------------------------------
 // Rate limiter — 20 requests / session / day (prevents API abuse)
@@ -301,6 +304,56 @@ export async function POST(req: NextRequest) {
       await touchProject(currentProjectId!).catch(() => {})
       // Increment analysis count after successful completion
       await incrementAnalysisCount(user?.id, user ? null : sessionId).catch(() => {})
+
+      // ── Timeline extraction (90-day companion) ──────────────────────────
+      // Run only when we have full 3-persona output and no timeline exists
+      // yet (first analysis round). Single-persona replies and later rounds
+      // skip extraction to keep latency + cost low. Best-effort; any
+      // failure is swallowed so the chat stream always closes cleanly.
+      const isFullRound = !targetPersona && respondingPersonas.length === PERSONA_IDS.length
+      if (isFullRound) {
+        try {
+          const existing = await getProjectTimeline(currentProjectId!)
+          if (!existing || !existing.day90Vision) {
+            const replyByPersona = (pid: PersonaId) =>
+              completedReplies.find((r) => r.personaId === pid)?.content ?? ''
+
+            const timeline = await extractTimelineFromReplies({
+              idea: message,
+              christal: replyByPersona('christal'),
+              jason: replyByPersona('jason'),
+              marshall: replyByPersona('marshall'),
+              lang,
+            })
+
+            if (timeline) {
+              // Build a minimal ArtifactData so upsertTimelineFromArtifact
+              // can reuse its payload shape. We don't need structured
+              // JSON here — the timeline IS the structured output.
+              const artifactLike: ArtifactData = {
+                idea: message,
+                title: message.slice(0, 48),
+                christal: { analysis: '', bullets: [], structured: null },
+                jason: { analysis: '', bullets: [], structured: null },
+                marshall: { analysis: '', bullets: [], structured: null },
+                nextSteps: [],
+                pullQuote: '',
+                timeline,
+              }
+              const saved = await upsertTimelineFromArtifact(currentProjectId!, artifactLike)
+              if (saved) {
+                enqueue({ type: 'timeline_ready', timeline: saved })
+              }
+            }
+          }
+        } catch {
+          // Swallow — timeline is best-effort
+        }
+      }
+
+      // Any full round counts as activity for streak tracking
+      await recordTimelineActivity(currentProjectId!).catch(() => {})
+
       enqueue({ type: 'done' })
       controller.close()
     },
