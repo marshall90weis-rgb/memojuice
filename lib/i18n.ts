@@ -85,6 +85,24 @@ export const TEXT: Record<Lang, any> = {
       collapse: '收起',
       empty: '分析一轮想法，解锁你的 90 天路线图',
     },
+    streakBadges: {
+      sectionTitle: '里程碑',
+      nextHint: (days: number, label: string) => `还差 ${days} 天解锁「${label}」`,
+      labels: {
+        first_round: '起步',
+        streak_3: '三日连击',
+        streak_7: '一周不掉线',
+        streak_14: '半月连续',
+        streak_30: '一个月坚持',
+        streak_60: '两个月不间断',
+        streak_90: '完成 90 天陪跑',
+      },
+    },
+    killSignal: {
+      banner: '止损信号疑似触发',
+      detail: '上周的活动表明可能命中你设定的止损条件，建议复盘后调整方向。',
+      cta: '查看本周复盘',
+    },
     common: {
       cancel: '取消',
       delete: '删除',
@@ -342,6 +360,24 @@ export const TEXT: Record<Lang, any> = {
       collapse: 'Collapse',
       empty: 'Run an analysis round to unlock your 90-day roadmap',
     },
+    streakBadges: {
+      sectionTitle: 'Milestones',
+      nextHint: (days: number, label: string) => `${days} day${days === 1 ? '' : 's'} until "${label}"`,
+      labels: {
+        first_round: 'First Step',
+        streak_3: '3-Day Streak',
+        streak_7: 'One Week Strong',
+        streak_14: 'Two-Week Run',
+        streak_30: 'One Month In',
+        streak_60: 'Two Months Steady',
+        streak_90: '90-Day Finisher',
+      },
+    },
+    killSignal: {
+      banner: 'Kill signal may have triggered',
+      detail: 'Last week\'s activity suggests one of your kill conditions may now be true. Worth a recap before deciding the next move.',
+      cta: 'Review weekly recap',
+    },
     common: {
       cancel: 'Cancel',
       delete: 'Delete',
@@ -572,6 +608,24 @@ export interface TextMap {
     expand: string
     collapse: string
     empty: string
+  }
+  streakBadges: {
+    sectionTitle: string
+    nextHint: (days: number, label: string) => string
+    labels: {
+      first_round: string
+      streak_3: string
+      streak_7: string
+      streak_14: string
+      streak_30: string
+      streak_60: string
+      streak_90: string
+    }
+  }
+  killSignal: {
+    banner: string
+    detail: string
+    cta: string
   }
   common: { cancel: string; delete: string; deleting: string; login: string; you: string }
   record: {

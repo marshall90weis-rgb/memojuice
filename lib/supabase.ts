@@ -112,8 +112,11 @@ export interface Database {
           current_week: number
           health_score: number
           streak_days: number
+          peak_streak_days: number
           last_checkin_at: string | null
           last_activity_at: string | null
+          last_recap_at: string | null
+          kill_triggered_at: string | null
           started_at: string
           raw_christal: Record<string, unknown> | null
           raw_jason: Record<string, unknown> | null
@@ -132,8 +135,11 @@ export interface Database {
           current_week?: number
           health_score?: number
           streak_days?: number
+          peak_streak_days?: number
           last_checkin_at?: string | null
           last_activity_at?: string | null
+          last_recap_at?: string | null
+          kill_triggered_at?: string | null
           started_at?: string
           raw_christal?: Record<string, unknown> | null
           raw_jason?: Record<string, unknown> | null
@@ -152,8 +158,11 @@ export interface Database {
           current_week?: number
           health_score?: number
           streak_days?: number
+          peak_streak_days?: number
           last_checkin_at?: string | null
           last_activity_at?: string | null
+          last_recap_at?: string | null
+          kill_triggered_at?: string | null
           started_at?: string
           raw_christal?: Record<string, unknown> | null
           raw_jason?: Record<string, unknown> | null

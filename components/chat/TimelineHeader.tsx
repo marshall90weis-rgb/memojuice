@@ -2,12 +2,16 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ChevronDown, Target, Flame, Calendar, TrendingUp, AlertTriangle } from 'lucide-react'
+import { ChevronDown, Target, Flame, Calendar, TrendingUp, AlertTriangle, ShieldAlert } from 'lucide-react'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { computeHealthScore } from '@/lib/timeline'
+import {
+  getEarnedStreakMilestones,
+  getNextStreakMilestone,
+  daysUntilNextStreakMilestone,
+  type StreakMilestoneId,
+} from '@/lib/streak-milestones'
 
-// Mirror of ProjectTimeline from lib/timeline, serialized for the client.
-// Dates come across the wire as ISO strings, so we accept both shapes.
 export interface TimelineHeaderData {
   projectId: string
   northStar: string | null
@@ -19,7 +23,9 @@ export interface TimelineHeaderData {
   currentWeek: number
   healthScore: number
   streakDays: number
+  peakStreakDays?: number
   lastActivityAt: string | Date | null
+  killTriggeredAt?: string | Date | null
   startedAt: string | Date
 }
 
@@ -35,12 +41,6 @@ function dayOfJourney(startedAt: string | Date): number {
   return Math.max(1, Math.min(90, diff + 1))
 }
 
-/**
- * Always-visible 90-day companion header. Compact by default (1 line); tapping
- * expands to show the full breakdown (vision, north star, daily habits, kill
- * signals). Designed to feel like a "quest bar" in a game — always reminding
- * the user of the long-term arc while they're mid-conversation.
- */
 export default function TimelineHeader({ data, className = '' }: Props) {
   const { t } = useLanguage()
   const [expanded, setExpanded] = useState(false)
@@ -50,8 +50,6 @@ export default function TimelineHeader({ data, className = '' }: Props) {
   const day = dayOfJourney(data.startedAt)
   const progress = (day / 90) * 100
 
-  // Recompute health client-side so the value reflects live activity without
-  // requiring a server round-trip after every streak change.
   const lastActivity = data.lastActivityAt
     ? typeof data.lastActivityAt === 'string'
       ? new Date(data.lastActivityAt)
@@ -59,13 +57,29 @@ export default function TimelineHeader({ data, className = '' }: Props) {
     : null
   const health = computeHealthScore(data.streakDays, lastActivity)
 
+  const peak = data.peakStreakDays ?? data.streakDays
+  const earned = getEarnedStreakMilestones(peak)
+  const next = getNextStreakMilestone(peak)
+  const daysLeft = daysUntilNextStreakMilestone(peak, data.streakDays)
+
+  const killTriggered = !!data.killTriggeredAt
+
   const hasAnyDetail =
     data.day90Vision || data.northStar || data.month6Revenue ||
-    data.breakEvenCondition || data.dailyChecklist.length > 0 || data.killConditions.length > 0
+    data.breakEvenCondition || data.dailyChecklist.length > 0 ||
+    data.killConditions.length > 0 || earned.length > 0 || killTriggered
 
   return (
     <div className={`border-b border-white/8 bg-charcoal-dark/40 ${className}`}>
-      {/* Compact row — day counter, progress bar, streak */}
+      {/* Kill-signal warning banner */}
+      {killTriggered && (
+        <div className="flex items-center gap-2.5 px-4 py-2 bg-red-500/10 border-b border-red-400/20">
+          <ShieldAlert size={14} className="text-red-400 flex-shrink-0" />
+          <span className="text-xs font-semibold text-red-300">{t.killSignal.banner}</span>
+        </div>
+      )}
+
+      {/* Compact row — day counter, progress bar, streak, badge chips */}
       <button
         type="button"
         onClick={() => hasAnyDetail && setExpanded((v) => !v)}
@@ -92,7 +106,6 @@ export default function TimelineHeader({ data, className = '' }: Props) {
               animate={{ width: `${progress}%` }}
               transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             />
-            {/* Current position marker */}
             <motion.div
               className="absolute top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-volt ring-2 ring-charcoal shadow-volt"
               initial={{ left: 0 }}
@@ -100,8 +113,8 @@ export default function TimelineHeader({ data, className = '' }: Props) {
               transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             />
           </div>
-          {/* Streak + health */}
-          <div className="flex items-center gap-3 mt-1.5">
+          {/* Streak + health + inline badge chips */}
+          <div className="flex items-center gap-2 mt-1.5 flex-wrap">
             <span className="text-[11px] font-semibold text-white/70 flex items-center gap-1">
               {data.streakDays > 0 ? (
                 <>
@@ -114,10 +127,24 @@ export default function TimelineHeader({ data, className = '' }: Props) {
             </span>
             <span className="text-[11px] text-white/40">·</span>
             <span className="text-[11px] text-white/50">{t.timeline.health(health)}</span>
+            {earned.length > 0 && (
+              <>
+                <span className="text-[11px] text-white/40">·</span>
+                <span className="flex items-center gap-0.5">
+                  {earned.slice(-3).map((m) => (
+                    <span key={m.id} className="text-[12px] leading-none" title={t.streakBadges.labels[m.id as StreakMilestoneId]}>
+                      {m.emoji}
+                    </span>
+                  ))}
+                  {earned.length > 3 && (
+                    <span className="text-[10px] text-white/40">+{earned.length - 3}</span>
+                  )}
+                </span>
+              </>
+            )}
           </div>
         </div>
 
-        {/* Expand chevron (only when there's something to expand into) */}
         {hasAnyDetail && (
           <motion.div
             animate={{ rotate: expanded ? 180 : 0 }}
@@ -140,6 +167,42 @@ export default function TimelineHeader({ data, className = '' }: Props) {
             className="overflow-hidden"
           >
             <div className="px-4 pb-4 pt-1 space-y-3">
+              {/* Kill-signal detail (expanded) */}
+              {killTriggered && (
+                <div className="rounded-lg bg-red-500/8 border border-red-400/20 px-3 py-2.5">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-red-300/80 mb-1 flex items-center gap-1.5">
+                    <ShieldAlert size={10} />
+                    {t.killSignal.banner}
+                  </p>
+                  <p className="text-xs text-white/60 leading-relaxed">{t.killSignal.detail}</p>
+                </div>
+              )}
+
+              {/* Milestone badges (full set) */}
+              {earned.length > 0 && (
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-white/40 mb-1.5">
+                    {t.streakBadges.sectionTitle}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {earned.map((m) => (
+                      <span
+                        key={m.id}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/6 border border-white/10 text-[11px]"
+                      >
+                        <span className="text-[13px] leading-none">{m.emoji}</span>
+                        <span className="text-white/70 font-medium">{t.streakBadges.labels[m.id as StreakMilestoneId]}</span>
+                      </span>
+                    ))}
+                  </div>
+                  {next && daysLeft > 0 && (
+                    <p className="text-[10px] text-white/35 mt-1.5">
+                      {t.streakBadges.nextHint(daysLeft, t.streakBadges.labels[next.id as StreakMilestoneId])}
+                    </p>
+                  )}
+                </div>
+              )}
+
               {data.day90Vision && (
                 <DetailRow
                   icon={<Target size={14} className="text-volt" />}

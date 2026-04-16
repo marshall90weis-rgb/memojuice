@@ -19,8 +19,11 @@ export interface ProjectTimeline extends TimelineData {
   currentWeek: number
   healthScore: number
   streakDays: number
+  peakStreakDays: number
   lastCheckinAt: Date | null
   lastActivityAt: Date | null
+  lastRecapAt: Date | null
+  killTriggeredAt: Date | null
   startedAt: Date
 }
 
@@ -36,8 +39,11 @@ function rowToTimeline(row: TimelineRow): ProjectTimeline {
     currentWeek: row.current_week,
     healthScore: row.health_score,
     streakDays: row.streak_days,
+    peakStreakDays: row.peak_streak_days ?? row.streak_days,
     lastCheckinAt: row.last_checkin_at ? new Date(row.last_checkin_at) : null,
     lastActivityAt: row.last_activity_at ? new Date(row.last_activity_at) : null,
+    lastRecapAt: row.last_recap_at ? new Date(row.last_recap_at) : null,
+    killTriggeredAt: row.kill_triggered_at ? new Date(row.kill_triggered_at) : null,
     startedAt: new Date(row.started_at),
   }
 }
@@ -117,23 +123,29 @@ export async function recordTimelineActivity(projectId: string): Promise<void> {
     const client = createServerClient()
     const { data } = await client
       .from('project_timelines')
-      .select('streak_days, last_activity_at, started_at')
+      .select('streak_days, peak_streak_days, last_activity_at, started_at')
       .eq('project_id', projectId)
       .maybeSingle()
 
     const now = new Date()
     let newStreak = 1
     let newWeek = 1
+    let prevPeak = 0
 
     if (data) {
-      const row = data as Pick<TimelineRow, 'streak_days' | 'last_activity_at' | 'started_at'>
+      const row = data as Pick<TimelineRow,
+        'streak_days' | 'peak_streak_days' | 'last_activity_at' | 'started_at'>
       const lastActivity = row.last_activity_at ? new Date(row.last_activity_at) : null
       newStreak = computeNewStreak(row.streak_days, lastActivity, now)
       newWeek = computeCurrentWeek(new Date(row.started_at), now)
+      prevPeak = row.peak_streak_days ?? 0
     }
 
     const update: TimelineUpdate = {
       streak_days: newStreak,
+      // Peak only increases, never decreases — so milestone badges stay
+      // earned even after the user breaks their current streak.
+      peak_streak_days: Math.max(prevPeak, newStreak),
       last_activity_at: now.toISOString(),
       current_week: newWeek,
     }
