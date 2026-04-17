@@ -71,7 +71,7 @@ function RecordContent() {
             }
             if (event.type === 'done') {
               if (targetProjectId) {
-                router.push(`/chat/${targetProjectId}`)
+                router.push(`/chat?projectId=${targetProjectId}`)
               }
               return
             }
@@ -80,7 +80,7 @@ function RecordContent() {
       }
 
       if (targetProjectId) {
-        router.push(`/chat/${targetProjectId}`)
+        router.push(`/chat?projectId=${targetProjectId}`)
       } else {
         throw new Error(t.record.createError)
       }

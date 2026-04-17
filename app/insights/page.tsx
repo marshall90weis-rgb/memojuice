@@ -164,7 +164,7 @@ export default function InsightsPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25, delay: idx * 0.05 }}
               >
-                <Link href={`/chat/${item.id}`}>
+                <Link href={`/chat?projectId=${item.id}`}>
                   <div className="rounded-card p-4 bg-white/5 border border-white/8 cursor-pointer hover:bg-white/8 transition-colors active:scale-[0.99] duration-150">
                     <div className="flex items-start justify-between gap-3 mb-2">
                       <span className={`persona-badge ${PERSONA_BADGE[item.persona]}`}>

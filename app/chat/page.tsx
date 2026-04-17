@@ -1,7 +1,8 @@
 'use client'
 
+import { Suspense } from 'react'
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useSearchParams, useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronLeft, Users, Sparkles } from 'lucide-react'
 import Link from 'next/link'
@@ -21,13 +22,12 @@ import { createBrowserClient } from '@supabase/ssr'
 
 const PERSONA_IDS = ['christal', 'jason', 'marshall'] as const
 
-// Streaming partial messages keyed by personaId
 type StreamingMessages = Partial<Record<PersonaId, string>>
 
-export default function ChatPage() {
-  const params = useParams()
+function ChatPageInner() {
+  const searchParams = useSearchParams()
   const router = useRouter()
-  const projectId = params.projectId as string
+  const projectId = searchParams.get('projectId') ?? ''
   const { lang, t } = useLanguage()
 
   const [messages, setMessages] = useState<Message[]>([])
@@ -68,7 +68,6 @@ export default function ChatPage() {
       .catch(() => { /* free by default */ })
   }, [])
 
-  // Load messages + timeline on mount
   useEffect(() => {
     if (!projectId) return
 
@@ -99,7 +98,7 @@ export default function ChatPage() {
         const data = await r.json() as { timeline: TimelineHeaderData | null }
         if (!cancelled && data.timeline) setTimeline(data.timeline)
       } catch {
-        // Non-critical — timeline is optional
+        // Non-critical
       }
     }
 
@@ -108,7 +107,6 @@ export default function ChatPage() {
     return () => { cancelled = true }
   }, [projectId, t.chat.loadError])
 
-  // Auto-scroll to bottom
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, typingPersonas, streamingMessages, actionPlan])
@@ -119,12 +117,10 @@ export default function ChatPage() {
     setError(null)
     setActionPlan(null)
 
-    // Abort any previous stream
     abortRef.current?.abort()
     const abort = new AbortController()
     abortRef.current = abort
 
-    // Optimistic user message
     const tempId = `__temp_${Date.now()}`
     const tempUserMsg: Message = {
       id: tempId,
@@ -191,7 +187,7 @@ export default function ChatPage() {
             )
             messageMap.current.set(realUserMsgId, { ...tempUserMsg, id: realUserMsgId })
             if (event.isNewProject && event.projectId !== projectId) {
-              router.replace(`/chat/${event.projectId as string}`)
+              router.replace(`/chat?projectId=${event.projectId as string}`)
             }
           }
 
@@ -275,9 +271,6 @@ export default function ChatPage() {
     }
   }, [isSending, projectId, replyTo, router, lang, t.chat.networkError, t.chat.sendError])
 
-  // Rebuild ActionPlanData from loaded messages as a fallback (survives page reload).
-  // The full persona message content stored in DB still contains the ---ACTION--- separator,
-  // so we can reconstruct the same shape that the SSE stream emits during a live session.
   const effectiveActionPlan = useMemo<ActionPlanData | null>(() => {
     if (actionPlan) return actionPlan
     const latestUserMsg = [...messages].reverse().find((m) => m.role === 'user')
@@ -296,12 +289,10 @@ export default function ChatPage() {
     return { ...plans, roundId: latestUserMsg.id }
   }, [actionPlan, messages])
 
-  // Reset to chat tab whenever a brand-new action plan arrives (new round in progress).
   useEffect(() => {
     if (actionPlan) setActiveTab('chat')
   }, [actionPlan])
 
-  // Build display list: real messages + streaming partials + typing indicators
   const streamingItems: Message[] = (Object.entries(streamingMessages) as [PersonaId, string][]).map(
     ([pid, content]) => ({
       id: `__streaming_${pid}`,
@@ -320,7 +311,6 @@ export default function ChatPage() {
 
   return (
     <div className="flex flex-col h-screen bg-charcoal max-w-lg mx-auto">
-      {/* Header */}
       <header className="flex items-center gap-3 px-4 pt-14 pb-3 border-b border-white/8">
         <Link
           href="/projects"
@@ -347,10 +337,8 @@ export default function ChatPage() {
         </div>
       </header>
 
-      {/* 90-day companion header — quest-bar always visible once timeline exists */}
       <TimelineHeader data={timeline} />
 
-      {/* Tab bar — only when there is an action plan to show */}
       {effectiveActionPlan && (
         <div className="flex border-b border-white/8 px-4">
           <button
@@ -388,7 +376,6 @@ export default function ChatPage() {
         </div>
       )}
 
-      {/* Messages / Tasks */}
       {activeTab === 'chat' ? (
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
           {messages.length === 0 && typingPersonas.size === 0 && Object.keys(streamingMessages).length === 0 && (
@@ -420,12 +407,10 @@ export default function ChatPage() {
             })}
           </AnimatePresence>
 
-          {/* Action plan card — appears after all three personas complete */}
           {actionPlan && (
             <ActionPlanCard data={actionPlan} />
           )}
 
-          {/* Deep debate CTA — Pro feature, shown once there's an action plan */}
           {effectiveActionPlan && !isSending && (
             <button
               type="button"
@@ -500,5 +485,13 @@ export default function ChatPage() {
         context={paywallState.context}
       />
     </div>
+  )
+}
+
+export default function ChatPage() {
+  return (
+    <Suspense fallback={<div className="h-screen bg-charcoal" />}>
+      <ChatPageInner />
+    </Suspense>
   )
 }

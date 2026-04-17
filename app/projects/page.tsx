@@ -175,7 +175,7 @@ export default function ProjectsPage() {
                   onTouchStart={() => handlePressStart(project.id)}
                   onTouchEnd={handlePressEnd}
                   onClick={() => {
-                    if (!deleteConfirmId) router.push(`/chat/${project.id}`)
+                    if (!deleteConfirmId) router.push(`/chat?projectId=${project.id}`)
                   }}
                 >
                   {/* Avatar stack */}
