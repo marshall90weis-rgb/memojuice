@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getProjectTimeline } from '@/lib/timeline'
 
+export function generateStaticParams() {
+  return []
+}
+
 // GET /api/projects/[id]/timeline
 // Returns the 90-day companion timeline for a project, or { timeline: null }
 // if the project has no structured analysis yet (e.g. conversational-only

@@ -10,6 +10,10 @@ interface Props {
   params: Promise<{ shareId: string }>
 }
 
+export function generateStaticParams() {
+  return []
+}
+
 // --- OG metadata — rich link previews + social card ------------------------
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { shareId } = await params

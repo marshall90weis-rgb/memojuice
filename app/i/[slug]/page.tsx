@@ -10,6 +10,10 @@ interface Props {
   params: Promise<{ slug: string }>
 }
 
+export function generateStaticParams() {
+  return []
+}
+
 // Short-link alias for /share/[shareId]. The uuid route still works for
 // back-compat with links already in the wild. New shares generate a 7-char
 // slug and we always hand that URL out in the UI.

@@ -49,6 +49,10 @@ export const TEXT: Record<Lang, any> = {
       manageSubscription: '管理订阅',
       loginPrompt: '登录',
       syncDevices: '以同步跨设备数据',
+      pageTitle: '个人中心',
+      pageSubtitle: '你的 MemoJuice 设置',
+      defaultPartner: '默认合伙人',
+      focusArea: '专注领域',
       watermarkTitle: '分享水印',
       watermarkHintPro: '替换分享卡片底部的默认水印，换成你自己的品牌',
       watermarkHintFree: 'Pro 专享 · 可自定义分享卡片底部的水印',
@@ -324,6 +328,10 @@ export const TEXT: Record<Lang, any> = {
       manageSubscription: 'Manage subscription',
       loginPrompt: 'Log in',
       syncDevices: 'to sync data across devices',
+      pageTitle: 'Profile',
+      pageSubtitle: 'Your MemoJuice setup',
+      defaultPartner: 'Default Partner',
+      focusArea: 'My Focus Area',
       watermarkTitle: 'Share watermark',
       watermarkHintPro: "Replace the default watermark on share cards with your own brand",
       watermarkHintFree: 'Pro only — set a custom watermark on every share card you export',
@@ -580,6 +588,7 @@ export interface TextMap {
   input: { placeholder: string }
   actionPlan: { title: string; subtitle: string; christal: string; jason: string; marshall: string }
   profile: {
+    pageTitle: string; pageSubtitle: string; defaultPartner: string; focusArea: string
     language: string; langZh: string; langEn: string
     proMember: string; freeTier: string; upgradePro: string
     monthlyUsage: string; manageSubscription: string

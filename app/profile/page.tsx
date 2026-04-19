@@ -76,8 +76,8 @@ export default function ProfilePage() {
   return (
     <div className="min-h-screen bg-charcoal">
       <header className="px-5 pt-14 pb-4 max-w-lg mx-auto">
-        <h1 className="text-2xl font-extrabold text-white mb-1">Profile</h1>
-        <p className="text-sm text-white/40">Your MemoJuice setup</p>
+        <h1 className="text-2xl font-extrabold text-white mb-1">{t.profile.pageTitle}</h1>
+        <p className="text-sm text-white/40">{t.profile.pageSubtitle}</p>
       </header>
 
       <main className="px-5 pb-2 max-w-lg mx-auto space-y-6 page-content">
@@ -209,7 +209,7 @@ export default function ProfilePage() {
 
         {/* Preferred Persona */}
         <div className="space-y-3">
-          <p className="text-label uppercase tracking-widest text-white/40">Default Partner</p>
+          <p className="text-label uppercase tracking-widest text-white/40">{t.profile.defaultPartner}</p>
           <div className="grid grid-cols-3 gap-3">
             {personas.map((p) => (
               <motion.button
@@ -236,7 +236,7 @@ export default function ProfilePage() {
 
         {/* Side Hustle Category */}
         <div className="space-y-3">
-          <p className="text-label uppercase tracking-widest text-white/40">My Focus Area</p>
+          <p className="text-label uppercase tracking-widest text-white/40">{t.profile.focusArea}</p>
           <div className="flex flex-wrap gap-2">
             {SIDE_HUSTLE_CATEGORIES.map((cat) => (
               <button

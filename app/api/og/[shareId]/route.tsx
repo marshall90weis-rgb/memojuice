@@ -15,6 +15,10 @@ import { extractArtifact } from '@/lib/artifact'
 
 export const runtime = 'nodejs'
 
+export function generateStaticParams() {
+  return []
+}
+
 // Palette — matches DESIGN.md tokens
 const CHARCOAL = '#1a1b1c'
 const VOLT = '#CEFA05'

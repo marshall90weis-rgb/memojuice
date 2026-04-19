@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { deleteProject } from '@/lib/chat'
 
+export function generateStaticParams() {
+  return []
+}
+
 function getSessionId(req: NextRequest): string {
   return req.cookies.get('mj_session')?.value ?? ''
 }

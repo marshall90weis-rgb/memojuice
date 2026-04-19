@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getMessages } from '@/lib/chat'
 
+export function generateStaticParams() {
+  return []
+}
+
 // GET /api/projects/[id]/messages — get messages for a project
 export async function GET(
   _req: NextRequest,

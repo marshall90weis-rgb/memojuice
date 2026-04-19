@@ -7,7 +7,7 @@ const config: CapacitorConfig = {
   // loads directly from server.url (the live Vercel deployment).
   // For local dev: start Next.js with `npm run dev` then use
   // server.url = 'http://YOUR_LOCAL_IP:3000' (see comment below).
-  webDir: 'ios-web-placeholder',
+  webDir: 'out',
   server: {
     // ─── Production ─────────────────────────────────────────────────────────
     // Set this to your actual Vercel deployment URL before running:
